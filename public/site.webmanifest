@@ -1,6 +1,6 @@
 {
-    "name": "Doza Center: Manage Your Healthcare Facility",
-    "short_name": "Doza Center",
+    "name": "Doza Medic: Manage Your Healthcare Facility",
+    "short_name": "Doza Medic",
     "description": "The command centre for your facility. Manage patients, staff, appointments, and records — all in one connected workspace.",
     "start_url": "https://centers.dozamedic.com/",
     "id": "com.dozamedic.web.centers",
@@ -19,56 +19,57 @@
     "icons": [
         {
             "src": "/logo.png",
-            "sizes": "192x192",
+            "sizes": "500x500",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/logo.png",
+            "src": "/maskable/maskable_icon_x48.png",
+            "sizes": "48x48",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/maskable/maskable_icon_x72.png",
+            "sizes": "72x72",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/maskable/maskable_icon_x96.png",
+            "sizes": "96x96",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/maskable/maskable_icon_x128.png",
+            "sizes": "128x128",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/maskable/maskable_icon_x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/maskable/maskable_icon_x384.png",
+            "sizes": "384x384",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/maskable/maskable_icon_x512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
-        }
-    ],
-    "shortcuts": [
-        {
-            "name": "Patient List",
-            "short_name": "Patients",
-            "description": "View all registered patients",
-            "url": "https://centers.dozamedic.com/patients",
-            "icons": [
-                {
-                    "src": "/logo.png",
-                    "sizes": "192x192",
-                    "type": "image/png"
-                }
-            ]
         },
         {
-            "name": "Staff Directory",
-            "short_name": "Staff",
-            "description": "Manage your care team",
-            "url": "https://centers.dozamedic.com/staff",
-            "icons": [
-                {
-                    "src": "/logo.png",
-                    "sizes": "192x192",
-                    "type": "image/png"
-                }
-            ]
-        },
-        {
-            "name": "Appointments",
-            "short_name": "Appointments",
-            "description": "Today's schedule and bookings",
-            "url": "https://centers.dozamedic.com/appointments",
-            "icons": [
-                {
-                    "src": "/logo.png",
-                    "sizes": "192x192",
-                    "type": "image/png"
-                }
-            ]
+            "src": "/maskable/maskable_icon.png",
+            "sizes": "783x783",
+            "type": "image/png",
+            "purpose": "maskable"
         }
     ],
     "screenshots": [

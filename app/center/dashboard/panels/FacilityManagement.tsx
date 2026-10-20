@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Building,
@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   Search,
   FlaskConical,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import { bebasNeue, poppins } from "@/app/utils/constants";
 import { cn } from "@/app/utils/utils";
@@ -1677,6 +1679,137 @@ const FieldLabel = ({
 const inputClass =
   "w-full px-3 py-2 md:py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all";
 
+// ─── Custom Select ──────────────────────────────────────────────────
+
+const CustomSelect = ({
+  value,
+  onChange,
+  options,
+  placeholder = "Select",
+  customOptionLabel = "Custom…",
+  icon: Icon,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+  placeholder?: string;
+  customOptionLabel?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+}) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const isCustom = value === "custom";
+  const display = isCustom ? customOptionLabel : value || placeholder;
+
+  return (
+    <div className="relative w-full" ref={ref}>
+      {/* Trigger */}
+      <div
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          "relative flex items-center gap-3 px-3 py-2.5 bg-slate-50/80 border rounded-2xl transition-all duration-300 cursor-pointer group",
+          open
+            ? "bg-white border-emerald-500 ring-4 ring-emerald-500/10 shadow-md"
+            : "border-slate-200/80 hover:bg-white hover:border-slate-300 hover:shadow-sm",
+        )}
+      >
+        {Icon && (
+          <div className="p-2 bg-white rounded-xl border border-slate-200/60 shadow-xs flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:border-emerald-500/30 transition-all">
+            <Icon className="w-3.5 h-3.5 text-emerald-600" />
+          </div>
+        )}
+        <span
+          className={cn(
+            "flex-1 truncate text-xs md:text-sm tracking-tight",
+            value
+              ? "font-extrabold text-slate-900"
+              : "font-bold text-slate-400",
+          )}
+        >
+          {display}
+        </span>
+        <ChevronDown
+          className={cn(
+            "w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-all duration-300 shrink-0",
+            open && "rotate-180 text-emerald-600",
+          )}
+        />
+      </div>
+
+      {/* Dropdown */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 4, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="absolute left-0 right-0 top-full mt-2 bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-2 z-50 max-h-72 overflow-y-auto"
+          >
+            <div className="space-y-1">
+              {options.map((opt) => {
+                const isSelected = opt === value;
+                return (
+                  <div
+                    key={opt}
+                    onClick={() => {
+                      onChange(opt);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition-all duration-200",
+                      isSelected
+                        ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20"
+                        : "text-slate-700 hover:bg-emerald-50 hover:text-emerald-900",
+                    )}
+                  >
+                    <span className="truncate">{opt}</span>
+                    {isSelected && (
+                      <Check className="w-4 h-4 text-white shrink-0 ml-2" />
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Custom option */}
+              <div
+                onClick={() => {
+                  onChange("custom");
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition-all duration-200",
+                  isCustom
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20"
+                    : "text-slate-700 hover:bg-emerald-50 hover:text-emerald-900",
+                )}
+              >
+                <span className="truncate">{customOptionLabel}</span>
+                {isCustom && (
+                  <Check className="w-4 h-4 text-white shrink-0 ml-2" />
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// ─── Facility Form ──────────────────────────────────────────────────
+
 const FacilityFormContent = ({
   form,
   setForm,
@@ -1701,25 +1834,20 @@ const FacilityFormContent = ({
 
     <div>
       <FieldLabel required>Facility Type</FieldLabel>
-      <select
+      <CustomSelect
         value={form.type}
-        onChange={(e) =>
+        onChange={(v) =>
           setForm((prev: any) => ({
             ...prev,
-            type: e.target.value,
-            customType: e.target.value === "custom" ? prev.customType : "",
+            type: v,
+            customType: v === "custom" ? prev.customType : "",
           }))
         }
-        className={cn(inputClass, "mb-2")}
-      >
-        <option value="">Select Type</option>
-        {getFacilityTypes().map((type: string) => (
-          <option key={type} value={type}>
-            {type}
-          </option>
-        ))}
-        <option value="custom">Custom Type…</option>
-      </select>
+        options={getFacilityTypes()}
+        placeholder="Select Type"
+        customOptionLabel="Custom Type…"
+        icon={Building}
+      />
       {form.type === "custom" && (
         <input
           type="text"
@@ -1727,7 +1855,7 @@ const FacilityFormContent = ({
           onChange={(e) =>
             setForm((prev: any) => ({ ...prev, customType: e.target.value }))
           }
-          className={inputClass}
+          className={cn(inputClass, "mt-2.5")}
           placeholder="Enter custom facility type"
         />
       )}
@@ -1832,6 +1960,8 @@ const FacilityFormContent = ({
   </div>
 );
 
+// ─── Service Form ───────────────────────────────────────────────────
+
 const ServiceFormContent = ({ form, setForm, getServiceCategories }: any) => (
   <div className="space-y-3 md:space-y-4">
     <div>
@@ -1849,26 +1979,20 @@ const ServiceFormContent = ({ form, setForm, getServiceCategories }: any) => (
 
     <div>
       <FieldLabel required>Category</FieldLabel>
-      <select
+      <CustomSelect
         value={form.category}
-        onChange={(e) =>
+        onChange={(v) =>
           setForm((prev: any) => ({
             ...prev,
-            category: e.target.value,
-            customCategory:
-              e.target.value === "custom" ? prev.customCategory : "",
+            category: v,
+            customCategory: v === "custom" ? prev.customCategory : "",
           }))
         }
-        className={cn(inputClass, "mb-2")}
-      >
-        <option value="">Select Category</option>
-        {getServiceCategories().map((category: string) => (
-          <option key={category} value={category}>
-            {category}
-          </option>
-        ))}
-        <option value="custom">Custom Category…</option>
-      </select>
+        options={getServiceCategories()}
+        placeholder="Select Category"
+        customOptionLabel="Custom Category…"
+        icon={Stethoscope}
+      />
       {form.category === "custom" && (
         <input
           type="text"
@@ -1879,7 +2003,7 @@ const ServiceFormContent = ({ form, setForm, getServiceCategories }: any) => (
               customCategory: e.target.value,
             }))
           }
-          className={inputClass}
+          className={cn(inputClass, "mt-2.5")}
           placeholder="Enter custom service category"
         />
       )}
@@ -1946,6 +2070,8 @@ const ServiceFormContent = ({ form, setForm, getServiceCategories }: any) => (
   </div>
 );
 
+// ─── Test Form ──────────────────────────────────────────────────────
+
 const TestFormContent = ({
   form,
   setForm,
@@ -1968,26 +2094,20 @@ const TestFormContent = ({
 
     <div>
       <FieldLabel required>Category</FieldLabel>
-      <select
+      <CustomSelect
         value={form.category}
-        onChange={(e) =>
+        onChange={(v) =>
           setForm((prev: any) => ({
             ...prev,
-            category: e.target.value,
-            customCategory:
-              e.target.value === "custom" ? prev.customCategory : "",
+            category: v,
+            customCategory: v === "custom" ? prev.customCategory : "",
           }))
         }
-        className={cn(inputClass, "mb-2")}
-      >
-        <option value="">Select Category</option>
-        {testCategories.map((category: string) => (
-          <option key={category} value={category}>
-            {category}
-          </option>
-        ))}
-        <option value="custom">Custom Category…</option>
-      </select>
+        options={testCategories}
+        placeholder="Select Category"
+        customOptionLabel="Custom Category…"
+        icon={FlaskConical}
+      />
       {form.category === "custom" && (
         <input
           type="text"
@@ -1998,7 +2118,7 @@ const TestFormContent = ({
               customCategory: e.target.value,
             }))
           }
-          className={inputClass}
+          className={cn(inputClass, "mt-2.5")}
           placeholder="Enter custom category"
         />
       )}
