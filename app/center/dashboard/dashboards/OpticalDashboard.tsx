@@ -1,8 +1,17 @@
+// app/center/dashboard/dashboards/OpticalDashboard.tsx
 "use client";
 
+import { motion } from "framer-motion";
 import { useDashboard } from "../DashboardContext";
+import { Glasses, Eye, Package, Clock } from "lucide-react";
+import { cn } from "@/app/utils/utils";
+import { poppins } from "@/app/utils/constants";
+
 import StatsCard from "./components/StatsCard";
-import { Glasses, Eye, Package, ShoppingCart, Clock } from "lucide-react";
+import {
+  DashboardPageHeader,
+  StatChip,
+} from "./components/DashboardPageHeader";
 
 import { useLensOrders } from "./hooks/useLensOrders";
 import { useEyeExams } from "./hooks/useEyeExams";
@@ -17,13 +26,10 @@ export default function OpticalDashboard() {
   const { inventory, loading: invLoading } = useOpticalInventory(center?.id);
   const { exams, loading: examLoading } = useEyeExams(center?.id);
   const { orders, loading: orderLoading } = useLensOrders(center?.id);
-
-  // ✅ Single options object — matches hook signature
   const { appointments, loading: aptLoading } = useAppointments({
     serviceType: "optical",
   });
 
-  // ✅ Compute the metrics the dashboard actually needs
   const fittingsToday = appointments.length;
   const avgFittingTime =
     fittingsToday > 0
@@ -34,12 +40,45 @@ export default function OpticalDashboard() {
       : 0;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className={cn("space-y-4 lg:space-y-6 pb-24", poppins.className)}
+    >
+      <DashboardPageHeader
+        eyebrow={`Optical${center?.centerName ? ` · ${center.centerName}` : ""}`}
+        title="Optical Center"
+        subtitle="Live overview"
+        onRefresh={() => window.location.reload()}
+      />
+
+      <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
+        <StatChip
+          icon={Glasses}
+          label="Frames"
+          value={String(inventory.totalFrames)}
+          tone="blue"
+        />
+        <StatChip
+          icon={Eye}
+          label="Exams"
+          value={String(exams.today)}
+          tone="emerald"
+        />
+        <StatChip
+          icon={Package}
+          label="Orders"
+          value={String(orders.pending)}
+          tone={orders.pending > 10 ? "amber" : "emerald"}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatsCard
           label="Frames in Stock"
           value={inventory.totalFrames}
-          change={`${inventory.lowStock} low stock`}
+          change={`${inventory.lowStock} low`}
           icon={Glasses}
           color="blue"
           subtext={`${inventory.models} models`}
@@ -50,7 +89,7 @@ export default function OpticalDashboard() {
         <StatsCard
           label="Eye Exams Today"
           value={exams.today}
-          change={`${exams.completed} completed`}
+          change={`${exams.completed} done`}
           icon={Eye}
           color="purple"
           subtext={`${exams.scheduled} scheduled`}
@@ -64,13 +103,13 @@ export default function OpticalDashboard() {
           change={`${orders.processing} processing`}
           icon={Package}
           color="amber"
-          subtext={`${orders.ready} ready for pickup`}
+          subtext={`${orders.ready} ready`}
           loading={orderLoading}
           trend={orders.pending > 10 ? "down" : "neutral"}
           index={2}
         />
         <StatsCard
-          label="Avg. Fitting Time"
+          label="Avg. Fitting"
           value={`${avgFittingTime} min`}
           change={`${fittingsToday} today`}
           icon={Clock}
@@ -82,11 +121,11 @@ export default function OpticalDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
         <FrameInventory items={inventory.frames} loading={invLoading} />
         <EyeExamSchedule exams={exams.upcoming} loading={examLoading} />
       </div>
       <LensOrderStatus orders={orders.list} loading={orderLoading} />
-    </div>
+    </motion.div>
   );
 }

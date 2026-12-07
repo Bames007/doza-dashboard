@@ -60,6 +60,8 @@ interface Requisition {
 
 // ─── Shared status / priority styling ───────────────────────────────
 
+const spring = { type: "spring", stiffness: 200, damping: 25 } as const;
+
 const getStatusStyle = (status: string) => {
   const map: Record<string, string> = {
     pending: "bg-amber-50 text-amber-700 border-amber-200",
@@ -311,7 +313,7 @@ function RequisitionDetailModal({
                 requisition.approvalHistory.map((entry, index) => (
                   <div key={index} className="relative">
                     <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 border-emerald-500 bg-white" />
-                    <div className="bg-white rounded-xl p-2.5 border border-slate-200">
+                    <div className="bg-white rounded-xl p-2.5 border border-slate-200/70 shadow-xs">
                       <div className="flex items-start justify-between gap-2 mb-0.5">
                         <p className="text-xs font-bold text-slate-900">
                           {getActionLabel(entry.action)}
@@ -331,7 +333,9 @@ function RequisitionDetailModal({
                       {entry.comment && (
                         <p className="text-[10px] text-slate-700 mt-1.5 flex items-start gap-1.5 bg-slate-50 p-2 rounded-lg">
                           <MessageSquare className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
-                          <span className="italic">"{entry.comment}"</span>
+                          <span className="italic">
+                            &quot;{entry.comment}&quot;
+                          </span>
                         </p>
                       )}
                     </div>
@@ -387,9 +391,9 @@ function ActionModal({
   if (!isOpen) return null;
 
   const colorClasses = {
-    emerald: "bg-emerald-600 hover:bg-emerald-700",
-    rose: "bg-rose-600 hover:bg-rose-700",
-    slate: "bg-slate-800 hover:bg-slate-900",
+    emerald: "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20",
+    rose: "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20",
+    slate: "bg-slate-800 hover:bg-slate-900 shadow-slate-600/20",
   };
 
   return (
@@ -457,7 +461,7 @@ function ActionModal({
           <button
             onClick={onClose}
             disabled={loading}
-            className="w-full sm:flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors disabled:opacity-50"
+            className="w-full sm:flex-1 min-h-11 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
@@ -465,7 +469,7 @@ function ActionModal({
             onClick={onConfirm}
             disabled={loading}
             className={cn(
-              "w-full sm:flex-1 py-2.5 text-white rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50",
+              "w-full sm:flex-1 min-h-11 text-white rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-50",
               colorClasses[confirmColor],
             )}
           >
@@ -685,18 +689,30 @@ export default function HospitalApprovalPanel() {
 
   if (error) {
     return (
-      <div className="pb-24 pt-6 px-4 text-center">
-        <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-        <p className="font-bold text-rose-700 text-sm">
-          Failed to load approvals
-        </p>
-        <p className="text-xs text-slate-500 mt-1">{error}</p>
-        <button
-          onClick={refetch}
-          className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold uppercase tracking-wide hover:bg-emerald-700 transition-colors"
+      <div
+        className={cn("pb-24 pt-6 px-4 max-w-7xl mx-auto", poppins.className)}
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-rose-50 border border-rose-200 rounded-2xl p-8 text-center max-w-md mx-auto mt-8"
+          role="alert"
         >
-          Retry
-        </button>
+          <div className="w-12 h-12 rounded-2xl bg-rose-100 flex items-center justify-center mx-auto mb-3">
+            <AlertTriangle className="w-6 h-6 text-rose-600" />
+          </div>
+          <p className="text-sm font-bold text-rose-800">
+            Couldn&apos;t load approvals
+          </p>
+          <p className="text-xs text-rose-700/80 mt-1">{error}</p>
+          <button
+            onClick={refetch}
+            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Retry
+          </button>
+        </motion.div>
       </div>
     );
   }
@@ -716,45 +732,46 @@ export default function HospitalApprovalPanel() {
         poppins.className,
       )}
     >
-      {/* ─── Compact header ─────────────────────────────────── */}
-      <header className="mb-3 md:mb-5">
-        {/* Row 1: eyebrow + count + refresh */}
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="h-5 w-0.5 rounded-full bg-emerald-500 shrink-0" />
-            <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
-              Approvals
-            </span>
-            <span className="text-[9px] md:text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
-              {stats.total}
-            </span>
-            {stats.pending > 0 && (
-              <span className="text-[9px] md:text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
-                {stats.pending} pending
+      {/* ─── Header ─────────────────────────────────────────── */}
+      <header className="pt-1 lg:pt-2 mb-3 md:mb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1.5 min-w-0">
+              <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                Approvals
+                {center?.centerName ? ` · ${center.centerName}` : ""}
               </span>
-            )}
+              <span className="text-[9px] md:text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                {stats.total}
+              </span>
+              {stats.pending > 0 && (
+                <span className="text-[9px] md:text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                  {stats.pending} pending
+                </span>
+              )}
+            </div>
+            <h1
+              className={cn(
+                "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                poppins.className,
+              )}
+            >
+              Approvals &amp; History
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Review pending requests and past approvals
+            </p>
           </div>
+
           <button
             onClick={refetch}
-            className="p-1.5 md:p-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-all shrink-0"
+            className="shrink-0 inline-flex items-center justify-center min-h-11 w-11 bg-white border border-slate-200 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all"
             aria-label="Refresh"
           >
             <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
           </button>
         </div>
-
-        {/* Row 2: title */}
-        <h1
-          className={cn(
-            "text-2xl md:text-4xl text-slate-900 leading-none tracking-tight mb-1",
-            bebasNeue.className,
-          )}
-        >
-          Approvals & History
-        </h1>
-        <p className="text-[11px] md:text-xs text-slate-500">
-          Review pending requests and past approvals
-        </p>
       </header>
 
       {/* ─── Stat pills ─────────────────────────────────────── */}
@@ -793,7 +810,7 @@ export default function HospitalApprovalPanel() {
           placeholder="Search by requester or item…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 outline-none shadow-sm transition-all"
+          className="w-full pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-xs md:text-sm text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 outline-none shadow-xs transition-all"
         />
         {searchTerm && (
           <button
@@ -814,17 +831,19 @@ export default function HospitalApprovalPanel() {
               key={tab.value}
               onClick={() => setFilterStatus(tab.value)}
               className={cn(
-                "shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-bold uppercase tracking-wide transition-all whitespace-nowrap",
+                "shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3.5 py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wide transition-all whitespace-nowrap",
                 isActive
-                  ? "bg-emerald-600 text-white shadow-sm"
+                  ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50",
               )}
             >
               {tab.label}
               <span
                 className={cn(
-                  "ml-1.5 text-[9px] md:text-[10px] font-semibold tabular-nums",
-                  isActive ? "text-emerald-100" : "text-slate-400",
+                  "text-[9px] md:text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full",
+                  isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-500",
                 )}
               >
                 {tab.count}
@@ -838,9 +857,9 @@ export default function HospitalApprovalPanel() {
             setFilterPriority(filterPriority === "urgent" ? "all" : "urgent")
           }
           className={cn(
-            "shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-bold uppercase tracking-wide transition-all whitespace-nowrap border",
+            "shrink-0 inline-flex items-center min-h-9 px-3.5 py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wide transition-all whitespace-nowrap border",
             filterPriority === "urgent"
-              ? "bg-rose-600 text-white border-rose-600 shadow-sm"
+              ? "bg-rose-600 text-white border-rose-600 shadow-sm shadow-rose-600/20"
               : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50",
           )}
         >
@@ -850,7 +869,7 @@ export default function HospitalApprovalPanel() {
 
       {/* ─── Requisitions list ──────────────────────────────── */}
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 md:p-12 text-center">
+        <div className="bg-white rounded-2xl border border-slate-200/70 shadow-xs p-10 md:p-12 text-center">
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto mb-3">
             <CheckCircle className="w-6 h-6 text-emerald-400" />
           </div>
@@ -876,7 +895,7 @@ export default function HospitalApprovalPanel() {
                 setFilterStatus("all");
                 setFilterPriority("all");
               }}
-              className="mt-4 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-600 hover:text-emerald-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-emerald-50 hover:border-emerald-200 transition-all"
+              className="mt-4 inline-flex items-center gap-1.5 min-h-9 px-3.5 text-[11px] font-bold uppercase tracking-wide text-slate-600 hover:text-emerald-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-emerald-50 hover:border-emerald-200 transition-all"
             >
               Clear Filters
             </button>
@@ -898,7 +917,9 @@ export default function HospitalApprovalPanel() {
                 key={req.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white rounded-2xl border border-slate-200 p-3 md:p-4 hover:border-emerald-200 transition-colors"
+                whileHover={{ y: -1 }}
+                transition={spring}
+                className="bg-white rounded-2xl border border-slate-200/70 shadow-xs p-3 md:p-4 hover:border-emerald-200 hover:shadow-md transition-colors"
               >
                 {/* Top row */}
                 <div className="flex items-start gap-2.5 mb-2">
@@ -960,21 +981,21 @@ export default function HospitalApprovalPanel() {
                     <>
                       <button
                         onClick={() => handleApproveClick(req.id)}
-                        className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                        className="flex-1 min-h-9 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-sm shadow-emerald-600/20 active:scale-[0.98]"
                       >
                         <CheckCircle className="w-3 h-3" />
                         Approve
                       </button>
                       <button
                         onClick={() => handleRejectClick(req.id)}
-                        className="flex-1 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                        className="flex-1 min-h-9 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1.5 active:scale-[0.98]"
                       >
                         <XCircle className="w-3 h-3" />
                         Reject
                       </button>
                       <button
                         onClick={() => handleEscalateClick(req.id)}
-                        className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1"
+                        className="min-h-9 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1 active:scale-[0.98]"
                         aria-label="Escalate"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -983,7 +1004,7 @@ export default function HospitalApprovalPanel() {
                   ) : (
                     <button
                       onClick={() => handleViewDetails(req)}
-                      className="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                      className="flex-1 min-h-9 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10px] md:text-[11px] font-bold uppercase tracking-wide rounded-lg transition-colors flex items-center justify-center gap-1.5 active:scale-[0.98]"
                     >
                       <Eye className="w-3 h-3" />
                       View details
@@ -994,7 +1015,7 @@ export default function HospitalApprovalPanel() {
                   {showActions && (
                     <button
                       onClick={() => handleViewDetails(req)}
-                      className="px-2.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition-colors shrink-0"
+                      className="min-h-9 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition-colors shrink-0 active:scale-[0.98]"
                       aria-label="View details"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -1228,7 +1249,7 @@ function StatPill({
   return (
     <div
       className={cn(
-        "shrink-0 w-36 sm:w-44 md:w-auto flex items-center justify-between gap-2 px-3 py-2 rounded-xl border",
+        "shrink-0 w-36 sm:w-44 md:w-auto flex items-center justify-between gap-2 px-3 py-2 rounded-xl border shadow-xs",
         style.bg,
       )}
     >
@@ -1238,7 +1259,7 @@ function StatPill({
         </p>
         <p
           className={cn(
-            "text-lg md:text-xl font-bold tabular-nums leading-none mt-0.5",
+            "text-lg md:text-xl font-bold tabular-nums leading-none mt-0.5 tracking-tighter",
             bebasNeue.className,
           )}
         >
@@ -1258,28 +1279,28 @@ function ApprovalSkeleton() {
   return (
     <div className="pb-24 pt-3 md:pt-6 px-3 md:px-6 max-w-7xl mx-auto animate-pulse">
       <div className="mb-3 md:mb-5">
-        <div className="flex items-center gap-2 mb-2.5">
-          <div className="h-5 w-0.5 bg-slate-200 rounded-full" />
+        <div className="flex items-center gap-2 mb-1.5">
+          <div className="h-4 w-0.5 bg-slate-200 rounded-full" />
           <div className="h-3 w-24 bg-slate-200 rounded" />
           <div className="h-4 w-10 bg-slate-200 rounded-full" />
         </div>
-        <div className="h-7 w-48 bg-slate-200 rounded mb-1" />
+        <div className="h-8 w-48 bg-slate-200 rounded mb-1" />
         <div className="h-3 w-56 bg-slate-100 rounded" />
       </div>
       <div className="flex gap-2.5 mb-3 md:mb-5">
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="h-16 w-36 bg-white rounded-xl border border-slate-200 shrink-0 md:flex-1"
+            className="h-16 w-36 bg-white rounded-xl border border-slate-200/70 shadow-xs shrink-0 md:flex-1"
           />
         ))}
       </div>
-      <div className="h-10 bg-white rounded-xl border border-slate-200 mb-3" />
+      <div className="h-10 bg-white rounded-xl border border-slate-200/70 shadow-xs mb-3" />
       <div className="space-y-2.5">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="bg-white rounded-2xl border border-slate-200 p-3.5 h-32"
+            className="bg-white rounded-2xl border border-slate-200/70 shadow-xs p-3.5 h-32"
           />
         ))}
       </div>

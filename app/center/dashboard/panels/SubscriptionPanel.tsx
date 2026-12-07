@@ -747,13 +747,15 @@ const CoreCard: React.FC<CoreCardProps> = ({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
+      transition={{ type: "spring", stiffness: 200, damping: 25 }}
       className={cn(
         "bg-white rounded-2xl border p-3.5 sm:p-4 transition-all flex flex-col",
         isCurrent
           ? "border-emerald-500 ring-1 ring-emerald-200 bg-emerald-50/20"
           : isSelected
             ? "border-emerald-500 ring-1 ring-emerald-200"
-            : "border-slate-200 hover:border-emerald-300 hover:shadow-sm",
+            : "border-slate-200/70 hover:border-emerald-300 hover:shadow-md",
       )}
     >
       {/* Header — clickable to select */}
@@ -795,7 +797,12 @@ const CoreCard: React.FC<CoreCardProps> = ({
         </div>
 
         <div className="flex items-baseline gap-1 mb-2">
-          <span className="text-lg sm:text-xl font-bold text-emerald-700 tabular-nums">
+          <span
+            className={cn(
+              "text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums leading-none tracking-tighter",
+              bebasNeue.className,
+            )}
+          >
             ₦{plan.price.toLocaleString()}
           </span>
           <span className="text-[10px] text-slate-500">/ package</span>
@@ -1266,12 +1273,18 @@ export default function SubscriptionCenterPanel() {
         )}
       >
         <div className="animate-pulse space-y-3">
-          <div className="h-4 w-40 bg-slate-200 rounded" />
-          <div className="h-7 w-56 bg-slate-200 rounded" />
-          <div className="h-4 w-64 bg-slate-100 rounded" />
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div className="flex items-center gap-2 mb-1.5">
+            <div className="h-4 w-0.5 bg-slate-200 rounded-full" />
+            <div className="h-3 w-32 bg-slate-200 rounded" />
+          </div>
+          <div className="h-8 w-56 lg:h-10 lg:w-72 bg-slate-200 rounded" />
+          <div className="h-3 w-64 bg-slate-100 rounded" />
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-56 bg-slate-100 rounded-2xl" />
+              <div
+                key={i}
+                className="h-56 bg-slate-100 rounded-2xl border border-slate-200"
+              />
             ))}
           </div>
         </div>
@@ -1287,21 +1300,36 @@ export default function SubscriptionCenterPanel() {
       )}
     >
       {/* ─── Header ──────────────────────────────────────────── */}
-      <header className="mb-4 md:mb-6">
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="h-5 w-0.5 rounded-full bg-emerald-500 shrink-0" />
-            <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
-              Subscription Center
-            </span>
+      <header className="pt-1 lg:pt-2 mb-4 md:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1.5">
+              <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                Subscription Center
+                {center?.centerName ? ` · ${center.centerName}` : ""}
+              </span>
+            </div>
+            <h1
+              className={cn(
+                "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                poppins.className,
+              )}
+            >
+              Manage Your Subscription
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Choose a plan, add optional features, and complete your payment.
+            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+
+          <div className="shrink-0 flex items-center gap-1.5">
             {totalPrice > 0 && (
-              <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                <span className="text-[9px] font-bold uppercase tracking-wide text-emerald-700">
+              <div className="inline-flex items-center gap-1.5 h-11 px-3.5 bg-emerald-50 border border-emerald-200 rounded-full">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
                   Total
                 </span>
-                <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
+                <span className="text-sm font-bold text-emerald-700 tabular-nums">
                   ₦{totalPrice.toLocaleString()}
                 </span>
               </div>
@@ -1311,30 +1339,18 @@ export default function SubscriptionCenterPanel() {
                 refetchSub();
                 refetchPackages();
               }}
-              className="p-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-all"
+              className="inline-flex items-center justify-center min-h-11 w-11 bg-white border border-slate-200 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all"
               aria-label="Refresh"
             >
               <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
             </button>
           </div>
         </div>
-
-        <h1
-          className={cn(
-            "text-2xl md:text-4xl text-slate-900 leading-none tracking-tight mb-1",
-            bebasNeue.className,
-          )}
-        >
-          Manage Your Subscription
-        </h1>
-        <p className="text-[11px] md:text-xs text-slate-500">
-          Choose a plan, add optional features, and complete your payment.
-        </p>
       </header>
 
       {/* ─── Active / Pending ────────────────────────────────── */}
       {(current || pending) && (
-        <div className="bg-white rounded-2xl p-3.5 md:p-5 border border-emerald-100 mb-4">
+        <div className="bg-white rounded-2xl p-3.5 md:p-5 border border-emerald-200 shadow-xs mb-4">
           <div className="flex items-center gap-2 mb-3">
             <div className="p-1.5 bg-emerald-50 border border-emerald-100 rounded-lg">
               <LucideIcons.ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -1409,8 +1425,8 @@ export default function SubscriptionCenterPanel() {
                 </p>
                 <h2
                   className={cn(
-                    "text-lg md:text-2xl text-slate-900 tracking-tight",
-                    bebasNeue.className,
+                    "text-lg md:text-2xl font-bold text-slate-900 tracking-tight",
+                    poppins.className,
                   )}
                 >
                   Choose Your Core Plan
@@ -1490,7 +1506,7 @@ export default function SubscriptionCenterPanel() {
               <div className="mt-4 flex justify-end">
                 <button
                   onClick={handleProceedToPayment}
-                  className="w-full sm:w-auto px-5 md:px-6 py-2.5 md:py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wide shadow-sm flex items-center justify-center gap-1.5 transition-all active:scale-[0.98]"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 px-5 md:px-6 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wider shadow-sm shadow-emerald-600/20 transition-all active:scale-95"
                 >
                   Proceed to Payment
                   <ChevronRight className="w-3.5 h-3.5" />

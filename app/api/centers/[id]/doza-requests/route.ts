@@ -12,9 +12,47 @@ import {
   handleError,
 } from "@/app/lib/apiHelpers";
 import { z } from "zod";
-import { writeAuditLog, getClientIp } from "@/app/lib/auditLogger"; // <-- NEW IMPORT
+import { writeAuditLog, getClientIp } from "@/app/lib/auditLogger";
 
-// ─── Schemas ────────────────────────────────────────────────────────────
+// ─── Types ─────────────────────────────────────────────────────────────
+type Source = "order" | "appointment" | "test";
+type NormalizedStatus = "pending" | "scheduled" | "completed" | "cancelled";
+
+interface NormalizedItem {
+  id: string;
+  source: Source;
+  type: "consultation" | "prescription" | "test";
+  title: string;
+  patientName: string;
+  patientPhone?: string;
+  patientEmail?: string;
+  dozaUserId?: string;
+  status: NormalizedStatus;
+  rawStatus: string;
+  viewedAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  notes?: string;
+  startTime?: string;
+  endTime?: string;
+  medication?: string;
+  quantity?: number;
+  unit?: string;
+  testName?: string;
+  fulfillmentMethod?: "pickup" | "delivery";
+  deliveryAddress?: string;
+  items?: Array<{
+    name: string;
+    quantity: number;
+    price: number;
+    unit?: string;
+  }>;
+  total?: number;
+  receiptNumber?: string;
+  responseNotes?: string;
+}
+
+// ─── Schemas ───────────────────────────────────────────────────────────
 const createSchema = z.object({
   patientName: z.string().min(1),
   patientPhone: z.string().optional(),
@@ -34,11 +72,154 @@ const createSchema = z.object({
 
 const patchSchema = z.object({
   requestId: z.string().min(1),
-  action: z.enum(["accept", "reject"]),
+  action: z.enum(["view", "accept", "reject"]), // ← added "view"
   notes: z.string().optional().default(""),
 });
 
-// ─── GET ───────────────────────────────────────────────────────────────
+// ─── Status mappers ────────────────────────────────────────────────────
+function mapOrderStatus(s: string | undefined): NormalizedStatus {
+  const v = (s || "").toLowerCase();
+  if (["cancelled", "rejected"].includes(v)) return "cancelled";
+  if (["completed", "delivered", "picked_up"].includes(v)) return "completed";
+  if (["accepted", "ready"].includes(v)) return "scheduled";
+  return "pending";
+}
+function mapApptStatus(s: string | undefined): NormalizedStatus {
+  const v = (s || "").toLowerCase();
+  if (["cancelled", "rejected"].includes(v)) return "cancelled";
+  if (v === "completed") return "completed";
+  if (["confirmed", "scheduled"].includes(v)) return "scheduled";
+  return "pending";
+}
+function mapTestStatus(s: string | undefined): NormalizedStatus {
+  const v = (s || "").toLowerCase();
+  if (["cancelled", "rejected"].includes(v)) return "cancelled";
+  if (v === "completed") return "completed";
+  if (v === "approved") return "scheduled";
+  return "pending"; // "requested"
+}
+function mapLegacyStatus(s: string | undefined): NormalizedStatus {
+  const v = (s || "").toLowerCase();
+  if (v === "cancelled") return "cancelled";
+  if (v === "completed") return "completed";
+  if (v === "scheduled" || v === "accepted") return "scheduled";
+  return "pending";
+}
+
+// ─── Normalizers ───────────────────────────────────────────────────────
+function normalizeOrder(id: string, o: any): NormalizedItem {
+  return {
+    id,
+    source: "order",
+    type: "prescription",
+    title: `Order #${o.receiptNumber || id.slice(-6)}`,
+    patientName: o.patientName || "Unknown",
+    patientPhone: o.patientPhone,
+    patientEmail: o.patientEmail,
+    dozaUserId: o.dozaUserId || o.userId,
+    status: mapOrderStatus(o.status),
+    rawStatus: o.status || "pending",
+    viewedAt: o.viewedAt || null,
+    createdAt: o.createdAt || new Date().toISOString(),
+    updatedAt: o.updatedAt,
+    notes: o.notes,
+    items: o.items || [],
+    total: o.total,
+    fulfillmentMethod: o.fulfillmentMethod,
+    deliveryAddress: o.deliveryAddress,
+    medication: o.items?.[0]?.name,
+    quantity: o.items?.[0]?.quantity,
+    unit: o.items?.[0]?.unit,
+    receiptNumber: o.receiptNumber,
+  };
+}
+
+function normalizeAppointment(id: string, a: any): NormalizedItem {
+  return {
+    id,
+    source: "appointment",
+    type: "consultation",
+    title: `Appointment · ${a.centerName || "center"}`,
+    patientName: a.patientName || "Unknown",
+    patientPhone: a.patientPhone,
+    patientEmail: a.patientEmail,
+    dozaUserId: a.dozaUserId || a.userId,
+    status: mapApptStatus(a.status),
+    rawStatus: a.status || "confirmed",
+    viewedAt: a.viewedAt || null,
+    createdAt: a.createdAt || new Date().toISOString(),
+    updatedAt: a.updatedAt,
+    notes: a.notes,
+    startTime: a.startTime,
+    endTime: a.endTime,
+  };
+}
+
+function normalizeTest(id: string, t: any): NormalizedItem {
+  return {
+    id,
+    source: "test",
+    type: "test",
+    title: `Lab test · ${t.testName || "unspecified"}`,
+    patientName: t.patientName || "Unknown",
+    patientPhone: t.patientPhone,
+    patientEmail: t.patientEmail,
+    dozaUserId: t.dozaUserId || t.userId,
+    status: mapTestStatus(t.status),
+    rawStatus: t.status || "requested",
+    viewedAt: t.viewedAt || null,
+    createdAt: t.createdAt || new Date().toISOString(),
+    updatedAt: t.updatedAt,
+    notes: t.notes,
+    testName: t.testName,
+  };
+}
+
+function normalizeLegacy(id: string, r: any): NormalizedItem {
+  return {
+    id,
+    source: "test", // legacy dozaRequests are test-only
+    type: (r.type as any) || "test",
+    title:
+      r.type === "consultation"
+        ? "Appointment request"
+        : r.type === "prescription"
+          ? `Medication · ${r.medication || "unspecified"}`
+          : `Lab test · ${r.testName || "unspecified"}`,
+    patientName: r.patientName || "Unknown",
+    patientPhone: r.patientPhone,
+    patientEmail: r.patientEmail,
+    dozaUserId: r.dozaUserId,
+    status: mapLegacyStatus(r.status),
+    rawStatus: r.status || "pending",
+    viewedAt: r.viewedAt || null,
+    createdAt: r.createdAt || new Date().toISOString(),
+    updatedAt: r.updatedAt,
+    notes: r.notes,
+    startTime: r.startTime,
+    endTime: r.endTime,
+    medication: r.medication,
+    quantity: r.quantity,
+    testName: r.testName,
+    fulfillmentMethod: r.fulfillmentMethod,
+    deliveryAddress: r.deliveryAddress,
+    responseNotes: r.responseNotes,
+  };
+}
+
+// ─── Resolve center name (fix: read centerName, not name) ──────────────
+async function resolveCenterName(centerId: string): Promise<string> {
+  try {
+    const snap = await get(ref(db, `doza_centers/${centerId}`));
+    if (!snap.exists()) return "Unknown Center";
+    const v = snap.val();
+    return v?.centerName || v?.name || "Unknown Center";
+  } catch {
+    return "Unknown Center";
+  }
+}
+
+// ─── GET — aggregate all four trees ────────────────────────────────────
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -56,9 +237,9 @@ export async function GET(
     if (!rateLimiter.check(rateKey, 30, 60)) return tooManyRequests();
 
     const cacheKey = `doza-requests:${centerId}`;
-    const cached = cache.get<any[]>(cacheKey);
+    // Short TTL — the aggregates need freshness more than throughput.
+    const cached = cache.get<{ data: NormalizedItem[]; stats: any }>(cacheKey);
     if (cached) {
-      // Log view (cached) – optional but included
       await writeAuditLog({
         centerId,
         userId,
@@ -67,30 +248,118 @@ export async function GET(
         action: "view",
         resource: "dozaRequest",
         resourceId: "list",
-        details: `Viewed cached Doza requests (count: ${cached.length})`,
+        details: `Viewed cached aggregated requests (count: ${cached.data.length})`,
         status: "success",
         ipAddress: getClientIp(request),
         userAgent: request.headers.get("user-agent") || "unknown",
       }).catch((e) => logger.warn(e, "Audit log failed"));
-      return NextResponse.json({ success: true, data: cached });
+      return NextResponse.json({
+        success: true,
+        data: cached.data,
+        stats: cached.stats,
+      });
     }
 
-    const requestsRef = ref(db, `doza_centers/${centerId}/dozaRequests`);
-    const snapshot = await get(requestsRef);
-    let requests = snapshot.exists() ? snapshot.val() : {};
-    let list = Object.entries(requests).map(([id, data]) => ({
-      id,
-      ...(data as object),
-    }));
-
-    list.sort(
-      (a: any, b: any) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    const [ordersSnap, apptsSnap, testReqsSnap, legacySnap] = await Promise.all(
+      [
+        get(ref(db, `doza_centers/${centerId}/orders`)),
+        get(ref(db, `doza_centers/${centerId}/appointments`)),
+        get(ref(db, `doza_centers/${centerId}/testRequests`)),
+        get(ref(db, `doza_centers/${centerId}/dozaRequests`)),
+      ],
     );
 
-    cache.set(cacheKey, list, 5);
+    const orders: NormalizedItem[] = ordersSnap.exists()
+      ? Object.entries(ordersSnap.val()).map(([id, v]) =>
+          normalizeOrder(id, v as any),
+        )
+      : [];
 
-    // Audit log for successful fetch
+    // The appointments tree can contain both services and tests
+    // (from the newer /api/center-appointments flow). Route tests into
+    // the `tests` bucket, and services into `appts`.
+    const apptsRaw = apptsSnap.exists()
+      ? Object.entries(apptsSnap.val()).map(([id, v]) => ({
+          id,
+          ...(v as any),
+        }))
+      : [];
+    const appts: NormalizedItem[] = apptsRaw
+      .filter((a: any) => a.type !== "test")
+      .map((a: any) => normalizeAppointment(a.id, a));
+    const apptsAsTests: NormalizedItem[] = apptsRaw
+      .filter((a: any) => a.type === "test")
+      .map((a: any) => normalizeTest(a.id, a));
+
+    const testReqs: NormalizedItem[] = testReqsSnap.exists()
+      ? Object.entries(testReqsSnap.val()).map(([id, v]) =>
+          normalizeTest(id, v as any),
+        )
+      : [];
+
+    const legacy: NormalizedItem[] = legacySnap.exists()
+      ? Object.entries(legacySnap.val()).map(([id, v]) =>
+          normalizeLegacy(id, v as any),
+        )
+      : [];
+
+    // Deduplicate by id (a record may exist in both appts and testRequests)
+    const seen = new Set<string>();
+    const combined: NormalizedItem[] = [];
+    for (const item of [
+      ...orders,
+      ...appts,
+      ...testReqs,
+      ...apptsAsTests,
+      ...legacy,
+    ]) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      combined.push(item);
+    }
+
+    // Sort: unviewed pending first, then status bucket, then newest
+    const statusWeight: Record<NormalizedStatus, number> = {
+      pending: 0,
+      scheduled: 1,
+      completed: 2,
+      cancelled: 3,
+    };
+    combined.sort((a, b) => {
+      const aNew = !a.viewedAt && a.status === "pending";
+      const bNew = !b.viewedAt && b.status === "pending";
+      if (aNew !== bNew) return aNew ? -1 : 1;
+      if (statusWeight[a.status] !== statusWeight[b.status])
+        return statusWeight[a.status] - statusWeight[b.status];
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    const stats = combined.reduce(
+      (acc, item) => {
+        acc.total += 1;
+        if (item.status === "pending" && !item.viewedAt) acc.pending += 1;
+        else if (item.status === "scheduled") acc.scheduled += 1;
+        else if (item.status === "completed") acc.completed += 1;
+        else if (item.status === "cancelled") acc.cancelled += 1;
+        if (item.source === "order") acc.orders += 1;
+        else if (item.source === "appointment") acc.appointments += 1;
+        else acc.tests += 1;
+        return acc;
+      },
+      {
+        pending: 0,
+        scheduled: 0,
+        completed: 0,
+        cancelled: 0,
+        orders: 0,
+        appointments: 0,
+        tests: 0,
+        total: 0,
+      },
+    );
+
+    cache.set(cacheKey, { data: combined, stats }, 3); // 3-second TTL
+
     await writeAuditLog({
       centerId,
       userId,
@@ -99,24 +368,24 @@ export async function GET(
       action: "view",
       resource: "dozaRequest",
       resourceId: "list",
-      details: `Fetched Doza requests (count: ${list.length})`,
+      details: `Fetched aggregated requests: orders=${stats.orders}, appts=${stats.appointments}, tests=${stats.tests}, pending=${stats.pending}`,
       status: "success",
       ipAddress: getClientIp(request),
       userAgent: request.headers.get("user-agent") || "unknown",
     }).catch((e) => logger.warn(e, "Audit log failed"));
 
     logger.info(
-      { centerId, count: list.length },
-      "Doza requests fetched from dedicated node",
+      { centerId, total: stats.total, pending: stats.pending },
+      "Aggregated doza requests fetched",
     );
 
-    return NextResponse.json({ success: true, data: list });
+    return NextResponse.json({ success: true, data: combined, stats });
   } catch (error) {
     return handleError(error);
   }
 }
 
-// ─── POST ──────────────────────────────────────────────────────────────
+// ─── POST — legacy endpoint (unchanged, still supports dozaRequests) ───
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -142,6 +411,7 @@ export async function POST(
       createdBy: userId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      viewedAt: null,
       responseNotes: "",
       respondedBy: null,
       respondedAt: null,
@@ -153,27 +423,17 @@ export async function POST(
 
     cache.set(`doza-requests:${centerId}`, null, 0);
 
-    // Store in user's own requests node
+    // Mirror to user
     if (validated.dozaUserId) {
-      const centerNameSnap = await get(
-        ref(db, `doza_centers/${centerId}/name`),
-      );
-      const centerName = centerNameSnap.exists()
-        ? centerNameSnap.val()
-        : "Unknown Center";
-
+      const centerName = await resolveCenterName(centerId);
       const userRequestRef = ref(
         db,
         `doza_users/${validated.dozaUserId}/requests/${newRef.key}`,
       );
-      await set(userRequestRef, {
-        ...newRequest,
-        centerId,
-        centerName,
-      });
+      await set(userRequestRef, { ...newRequest, centerId, centerName });
     }
 
-    // Notify the Doza user
+    // Notify user (existing tree: doza/users)
     if (validated.dozaUserId) {
       try {
         const notifRef = ref(
@@ -195,19 +455,15 @@ export async function POST(
       }
     }
 
-    // Notify center admin/owner
+    // Notify center owner (existing behavior)
     try {
       const centerSnap = await get(ref(db, `doza_centers/${centerId}`));
       let targetUserId: string | null = null;
       if (centerSnap.exists()) {
         const centerData = centerSnap.val();
-        if (centerData.ownerInfo?.userId) {
-          targetUserId = centerData.ownerInfo.userId;
-        } else if (centerData.createdBy) {
-          targetUserId = centerData.createdBy;
-        }
+        targetUserId =
+          centerData.ownerInfo?.userId || centerData.createdBy || null;
       }
-
       if (targetUserId) {
         const centerNotifRef = ref(
           db,
@@ -230,7 +486,6 @@ export async function POST(
       logger.warn(e, "Failed to notify center");
     }
 
-    // Audit log for request creation
     await writeAuditLog({
       centerId,
       userId,
@@ -239,16 +494,11 @@ export async function POST(
       action: "create",
       resource: "dozaRequest",
       resourceId: newRef.key,
-      details: `Created ${validated.type} request for patient "${validated.patientName}"`,
+      details: `Created ${validated.type} request for "${validated.patientName}"`,
       status: "success",
       ipAddress: getClientIp(request),
       userAgent: request.headers.get("user-agent") || "unknown",
     }).catch((e) => logger.warn(e, "Audit log failed"));
-
-    logger.info(
-      { centerId, requestId: newRef.key, type: validated.type },
-      "Doza request created",
-    );
 
     return NextResponse.json({
       success: true,
@@ -265,7 +515,65 @@ export async function POST(
   }
 }
 
-// ─── PATCH ──────────────────────────────────────────────────────────────
+// ─── PATCH — supports view / accept / reject across all trees ──────────
+interface ResolvedRequest {
+  source: Source;
+  centerPath: string;
+  userPath: string;
+  existing: any;
+  userUid: string;
+}
+
+async function resolveRequest(
+  centerId: string,
+  requestId: string,
+): Promise<ResolvedRequest | null> {
+  const candidates: Array<{
+    source: Source;
+    path: string;
+    userPathTemplate: (uid: string) => string;
+  }> = [
+    {
+      source: "order",
+      path: `doza_centers/${centerId}/orders/${requestId}`,
+      userPathTemplate: (uid) => `doza_users/${uid}/orders/${requestId}`,
+    },
+    {
+      source: "appointment",
+      path: `doza_centers/${centerId}/appointments/${requestId}`,
+      userPathTemplate: (uid) =>
+        `doza_users/${uid}/centerAppointments/${requestId}`,
+    },
+    {
+      source: "test",
+      path: `doza_centers/${centerId}/testRequests/${requestId}`,
+      userPathTemplate: (uid) =>
+        `doza_users/${uid}/centerAppointments/${requestId}`,
+    },
+    {
+      source: "test",
+      path: `doza_centers/${centerId}/dozaRequests/${requestId}`,
+      userPathTemplate: (uid) => `doza_users/${uid}/requests/${requestId}`,
+    },
+  ];
+
+  for (const c of candidates) {
+    const snap = await get(ref(db, c.path));
+    if (!snap.exists()) continue;
+    const existing = snap.val();
+    const userUid = existing.dozaUserId || existing.userId || "";
+    if (!userUid) return null;
+    return {
+      source: c.source,
+      centerPath: c.path,
+      userPath: c.userPathTemplate(userUid),
+      existing,
+      userUid,
+    };
+  }
+  return null;
+}
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -285,73 +593,116 @@ export async function PATCH(
     const body = await request.json();
     const { requestId, action, notes } = patchSchema.parse(body);
 
-    const requestRef = ref(
-      db,
-      `doza_centers/${centerId}/dozaRequests/${requestId}`,
-    );
-    const snapshot = await get(requestRef);
-    if (!snapshot.exists()) {
+    const resolved = await resolveRequest(centerId, requestId);
+    if (!resolved) {
       return NextResponse.json(
         { success: false, error: "Request not found" },
         { status: 404 },
       );
     }
 
-    const existing = snapshot.val();
-    const newStatus = action === "accept" ? "scheduled" : "cancelled";
-
-    const updateData = {
-      status: newStatus,
-      responseNotes: notes || "",
-      respondedBy: userId,
-      respondedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    const now = new Date().toISOString();
+    const patch: Record<string, any> = {
+      updatedAt: now,
+      viewedAt: resolved.existing.viewedAt || now,
     };
 
-    await update(requestRef, updateData);
+    if (action === "view") {
+      // Just record that the center saw it. Status unchanged.
+    } else if (action === "accept") {
+      // Correct status per source
+      if (resolved.source === "order") patch.status = "accepted";
+      else if (resolved.source === "appointment") patch.status = "confirmed";
+      else patch.status = "approved";
+      patch.responseNotes = notes || "";
+      patch.respondedBy = userId;
+      patch.respondedAt = now;
+    } else {
+      // reject
+      patch.status = "cancelled";
+      patch.responseNotes = notes || "";
+      patch.respondedBy = userId;
+      patch.respondedAt = now;
+      patch.cancellationReason = notes || "";
+    }
 
+    // 1. Update center tree
+    await update(ref(db, resolved.centerPath), patch);
+
+    // 2. Mirror to user tree (best-effort)
+    try {
+      const userSnap = await get(ref(db, resolved.userPath));
+      if (userSnap.exists()) {
+        await update(ref(db, resolved.userPath), patch);
+      }
+    } catch (e) {
+      logger.warn(e, "Failed to update user copy");
+    }
+
+    // 3. Mirror receipt status on orders
+    if (resolved.source === "order" && patch.status) {
+      try {
+        await update(
+          ref(db, `doza_users/${resolved.userUid}/orders/${requestId}/receipt`),
+          { status: patch.status },
+        );
+      } catch {}
+    }
+
+    // 4. On reject, dismiss user's scheduled reminders for this request
+    if (action === "reject") {
+      try {
+        const remSnap = await get(
+          ref(db, `doza_users/${resolved.userUid}/reminders`),
+        );
+        if (remSnap.exists()) {
+          const rems = remSnap.val();
+          for (const [rid, r] of Object.entries(rems) as any) {
+            if (r.refId === requestId && r.status === "scheduled") {
+              await update(
+                ref(db, `doza_users/${resolved.userUid}/reminders/${rid}`),
+                { status: "dismissed" },
+              );
+            }
+          }
+        }
+      } catch {}
+    }
+
+    // 5. Notify user (existing tree: doza/users)
+    try {
+      const notifRef = ref(db, `doza/users/${resolved.userUid}/notifications`);
+      const notif = push(notifRef);
+      const title =
+        action === "accept"
+          ? "Request Approved"
+          : action === "reject"
+            ? "Request Rejected"
+            : "Request Seen";
+      const message =
+        action === "accept"
+          ? `Your ${resolved.source} request has been accepted.`
+          : action === "reject"
+            ? `Your ${resolved.source} request was declined.`
+            : `Your ${resolved.source} request was viewed by the center.`;
+      await set(notif, {
+        title,
+        message,
+        type: "doza-request",
+        link: `/dashboard/doza-requests/${requestId}`,
+        read: false,
+        timestamp: Date.now(),
+        centerId,
+        requestId,
+      });
+    } catch (e) {
+      logger.warn(e, "Failed to notify user");
+    }
+
+    // 6. Invalidate cache
     cache.set(`doza-requests:${centerId}`, null, 0);
 
-    // Update user's copy
-    if (existing.dozaUserId) {
-      try {
-        const userRequestRef = ref(
-          db,
-          `doza_users/${existing.dozaUserId}/requests/${requestId}`,
-        );
-        const userSnap = await get(userRequestRef);
-        if (userSnap.exists()) {
-          await update(userRequestRef, updateData);
-        }
-      } catch (e) {
-        logger.warn(e, "Failed to update user's request copy");
-      }
-    }
-
-    // Notify the Doza user
-    if (existing.dozaUserId) {
-      try {
-        const notifRef = ref(
-          db,
-          `doza/users/${existing.dozaUserId}/notifications`,
-        );
-        const notif = push(notifRef);
-        await set(notif, {
-          title: action === "accept" ? "Request Approved" : "Request Rejected",
-          message: `Your ${existing.type} request at the center has been ${newStatus}.`,
-          type: "doza-request",
-          link: `/dashboard/doza-requests/${requestId}`,
-          read: false,
-          timestamp: Date.now(),
-          centerId,
-          requestId,
-        });
-      } catch (e) {
-        logger.warn(e, "Failed to notify user");
-      }
-    }
-
-    // Audit log for request update
+    // 7. Audit log
     await writeAuditLog({
       centerId,
       userId,
@@ -360,7 +711,7 @@ export async function PATCH(
       action: "update",
       resource: "dozaRequest",
       resourceId: requestId,
-      details: `${action} request (status: ${newStatus}) for patient "${existing.patientName}"`,
+      details: `${action} ${resolved.source} request for "${resolved.existing.patientName}"`,
       status: "success",
       ipAddress: getClientIp(request),
       userAgent: request.headers.get("user-agent") || "unknown",
@@ -368,7 +719,7 @@ export async function PATCH(
 
     return NextResponse.json({
       success: true,
-      data: { id: requestId, ...updateData },
+      data: { id: requestId, ...patch },
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

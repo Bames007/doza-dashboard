@@ -62,10 +62,12 @@ interface FacilityServicesPanelProps {
 
 const formatNaira = (amount: number) => `₦${amount.toLocaleString("en-NG")}`;
 
+const spring = { type: "spring", stiffness: 200, damping: 25 } as const;
+
 // ─── Skeletons ──────────────────────────────────────────────────────
 
 const CardSkeleton = () => (
-  <div className="bg-white rounded-xl p-3 border border-slate-200 animate-pulse">
+  <div className="bg-white rounded-xl p-3 border border-slate-200/70 shadow-xs animate-pulse">
     <div className="flex items-start justify-between mb-2">
       <div className="flex-1">
         <div className="h-4 w-28 bg-slate-200 rounded" />
@@ -774,31 +776,32 @@ export default function FacilityServicesPanel({
       <div className="max-w-7xl mx-auto px-3 md:px-6">
         {/* ─── Header ─────────────────────────────────────────── */}
         <header className="pt-3 md:pt-6 mb-3 md:mb-6">
-          {/* Row 1: eyebrow + item count */}
-          <div className="flex items-center gap-2 mb-2.5">
-            <div className="h-5 w-0.5 rounded-full bg-emerald-500 shrink-0" />
-            <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
-              Facility · Services · Tests
-            </span>
-            <span className="text-[9px] md:text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
-              {facilities.length + services.length + tests.length}
-            </span>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                  Facility · Services · Tests
+                </span>
+                <span className="text-[9px] md:text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                  {facilities.length + services.length + tests.length}
+                </span>
+              </div>
+              <h1
+                className={cn(
+                  "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                  poppins.className,
+                )}
+              >
+                {getCenterName()}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Manage your facilities, services, tests, and operating hours
+              </p>
+            </div>
           </div>
 
-          {/* Row 2: center name */}
-          <h1
-            className={cn(
-              "text-2xl md:text-4xl text-slate-900 leading-none tracking-tight mb-1",
-              bebasNeue.className,
-            )}
-          >
-            {getCenterName()}
-          </h1>
-          <p className="text-[11px] md:text-xs text-slate-500">
-            Manage your facilities, services, tests, and operating hours
-          </p>
-
-          {/* Row 3: tab pills — horizontal scroll on mobile */}
+          {/* Tab pills — horizontal scroll on mobile */}
           <div className="-mx-3 px-3 md:mx-0 md:px-0 mt-3 md:mt-4 flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
@@ -807,9 +810,9 @@ export default function FacilityServicesPanel({
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-bold transition-all whitespace-nowrap",
+                    "shrink-0 inline-flex items-center gap-1.5 min-h-9 px-3.5 py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wide transition-all whitespace-nowrap",
                     isActive
-                      ? "bg-emerald-600 text-white shadow-sm"
+                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
                       : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50",
                   )}
                 >
@@ -817,8 +820,10 @@ export default function FacilityServicesPanel({
                   {tab.count !== null && (
                     <span
                       className={cn(
-                        "ml-1.5 text-[9px] md:text-[10px] font-semibold",
-                        isActive ? "text-emerald-100" : "text-slate-400",
+                        "text-[9px] md:text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full",
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-slate-100 text-slate-500",
                       )}
                     >
                       {tab.count}
@@ -873,7 +878,7 @@ export default function FacilityServicesPanel({
             placeholder="Search facilities, services, tests…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800 placeholder:text-slate-400 transition-all shadow-sm"
+            className="w-full pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800 placeholder:text-slate-400 transition-all shadow-xs outline-none"
           />
           {searchTerm && (
             <button
@@ -899,7 +904,7 @@ export default function FacilityServicesPanel({
               <button
                 onClick={() => setShowFacilityForm(true)}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 md:py-3 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-1.5 min-h-11 bg-emerald-600 hover:bg-emerald-700 text-white px-4 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm shadow-emerald-600/20 active:scale-[0.98]"
               >
                 <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 Add Facility
@@ -953,7 +958,7 @@ export default function FacilityServicesPanel({
               <button
                 onClick={() => setShowServiceForm(true)}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 md:py-3 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-1.5 min-h-11 bg-emerald-600 hover:bg-emerald-700 text-white px-4 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm shadow-emerald-600/20 active:scale-[0.98]"
               >
                 <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 Add Service
@@ -1007,7 +1012,7 @@ export default function FacilityServicesPanel({
               <button
                 onClick={() => setShowTestForm(true)}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 md:py-3 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-1.5 min-h-11 bg-emerald-600 hover:bg-emerald-700 text-white px-4 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm shadow-emerald-600/20 active:scale-[0.98]"
               >
                 <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 Add Test
@@ -1055,7 +1060,7 @@ export default function FacilityServicesPanel({
               transition={{ duration: 0.15 }}
               className="space-y-3 md:space-y-4"
             >
-              <div className="bg-white rounded-2xl p-3.5 md:p-5 border border-slate-200 shadow-sm">
+              <div className="bg-white rounded-2xl p-3.5 md:p-5 border border-slate-200/70 shadow-xs">
                 <h2
                   className={cn(
                     "text-sm md:text-base font-bold text-slate-900 mb-3",
@@ -1079,7 +1084,7 @@ export default function FacilityServicesPanel({
                             opening: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800 outline-none"
                       />
                     </div>
                     <div>
@@ -1095,7 +1100,7 @@ export default function FacilityServicesPanel({
                             closing: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800 outline-none"
                       />
                     </div>
                   </div>
@@ -1172,7 +1177,7 @@ export default function FacilityServicesPanel({
                           timezone: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-xs md:text-sm text-slate-800 outline-none"
                     >
                       <option value="WAT">West Africa Time (WAT)</option>
                       <option value="GMT">Greenwich Mean Time (GMT)</option>
@@ -1182,7 +1187,7 @@ export default function FacilityServicesPanel({
                   <button
                     onClick={handleSaveOperatingHours}
                     disabled={loading}
-                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm flex items-center justify-center gap-1.5"
+                    className="w-full min-h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm shadow-emerald-600/20 active:scale-[0.98] flex items-center justify-center gap-1.5"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1193,7 +1198,7 @@ export default function FacilityServicesPanel({
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-3.5 md:p-5 border border-slate-200 shadow-sm">
+              <div className="bg-white rounded-2xl p-3.5 md:p-5 border border-slate-200/70 shadow-xs">
                 <h3
                   className={cn(
                     "text-sm md:text-base font-bold text-slate-900 mb-2.5",
@@ -1320,7 +1325,9 @@ const FacilityCard = ({
   <motion.div
     initial={{ opacity: 0, scale: 0.98 }}
     animate={{ opacity: 1, scale: 1 }}
-    className="bg-white rounded-xl p-3 border border-slate-200 hover:border-emerald-200 hover:shadow-md transition-all group"
+    whileHover={{ y: -2 }}
+    transition={spring}
+    className="bg-white rounded-xl p-3 border border-slate-200/70 hover:border-emerald-200 hover:shadow-md transition-all group"
   >
     <div className="flex items-start justify-between gap-2 mb-2.5">
       <div className="flex-1 min-w-0">
@@ -1339,7 +1346,12 @@ const FacilityCard = ({
               {facility.available}/{facility.capacity}
             </span>
           </span>
-          <span className="tabular-nums">
+          <span
+            className={cn(
+              "tabular-nums text-slate-700 tracking-tight",
+              bebasNeue.className,
+            )}
+          >
             ₦{facility.costPerDay.toLocaleString()}/day
           </span>
         </div>
@@ -1425,7 +1437,9 @@ const ServiceCard = ({
   <motion.div
     initial={{ opacity: 0, scale: 0.98 }}
     animate={{ opacity: 1, scale: 1 }}
-    className="bg-white rounded-xl p-3 border border-slate-200 hover:border-emerald-200 hover:shadow-md transition-all group"
+    whileHover={{ y: -2 }}
+    transition={spring}
+    className="bg-white rounded-xl p-3 border border-slate-200/70 hover:border-emerald-200 hover:shadow-md transition-all group"
   >
     <div className="flex items-start justify-between gap-2 mb-2.5">
       <div className="flex-1 min-w-0">
@@ -1438,7 +1452,12 @@ const ServiceCard = ({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
-          <span className="tabular-nums font-semibold text-slate-700">
+          <span
+            className={cn(
+              "tabular-nums text-emerald-700 tracking-tight",
+              bebasNeue.className,
+            )}
+          >
             ₦{service.price.toLocaleString()}
           </span>
           <span className="flex items-center gap-1">
@@ -1488,7 +1507,9 @@ const TestCard = ({ test, onEdit, onDelete, loading }: any) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.98 }}
     animate={{ opacity: 1, scale: 1 }}
-    className="bg-white rounded-xl p-3 border border-slate-200 hover:border-emerald-200 hover:shadow-md transition-all group"
+    whileHover={{ y: -2 }}
+    transition={spring}
+    className="bg-white rounded-xl p-3 border border-slate-200/70 hover:border-emerald-200 hover:shadow-md transition-all group"
   >
     <div className="flex items-start justify-between gap-2 mb-2.5">
       <div className="flex-1 min-w-0">
@@ -1506,7 +1527,12 @@ const TestCard = ({ test, onEdit, onDelete, loading }: any) => (
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
-          <span className="tabular-nums font-semibold text-slate-700">
+          <span
+            className={cn(
+              "tabular-nums text-emerald-700 tracking-tight",
+              bebasNeue.className,
+            )}
+          >
             ₦{test.price.toLocaleString()}
           </span>
           {test.duration && (
@@ -1566,7 +1592,7 @@ const TestCard = ({ test, onEdit, onDelete, loading }: any) => (
 // ─── Empty State ────────────────────────────────────────────────────
 
 const EmptyState = ({ icon: Icon, title, message }: any) => (
-  <div className="text-center py-10 md:py-12 bg-white rounded-2xl border-2 border-dashed border-slate-200">
+  <div className="text-center py-10 md:py-12 bg-white rounded-2xl border-2 border-dashed border-slate-200/70 shadow-xs">
     <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto mb-2.5">
       <Icon className="w-6 h-6 text-slate-400" />
     </div>
@@ -1644,14 +1670,14 @@ const Modal = ({
       <div className="border-t border-slate-100 px-4 sm:px-5 py-3 sm:py-4 flex flex-col-reverse sm:flex-row gap-2 sm:gap-3">
         <button
           onClick={onClose}
-          className="w-full sm:flex-1 px-4 py-2.5 text-slate-700 hover:bg-slate-100 rounded-xl transition text-xs sm:text-sm font-bold border border-slate-200"
+          className="w-full sm:flex-1 min-h-11 px-4 text-slate-700 hover:bg-slate-100 rounded-xl transition text-xs sm:text-sm font-bold border border-slate-200"
         >
           Cancel
         </button>
         <button
           onClick={onSave}
           disabled={disabled}
-          className="w-full sm:flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider transition disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
+          className="w-full sm:flex-1 min-h-11 bg-emerald-600 hover:bg-emerald-700 text-white px-4 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider transition disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm shadow-emerald-600/20 active:scale-[0.98]"
         >
           {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
           {loading ? "Saving…" : "Save"}

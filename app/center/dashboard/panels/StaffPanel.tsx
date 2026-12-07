@@ -353,45 +353,47 @@ export default function StaffPanel({ center, user }: StaffPanelProps) {
   return (
     <div className={cn("min-h-screen bg-[#F8FAFC] pb-24", poppins.className)}>
       <div className="max-w-7xl mx-auto px-3 md:px-6">
-        {/* ─── Compact header ─────────────────────────────────── */}
+        {/* ─── Header ─────────────────────────────────────────── */}
         <header className="pt-3 md:pt-6 mb-3 md:mb-5">
-          {/* Row 1: eyebrow + add button */}
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="h-5 w-0.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
-                Team Management
-              </span>
-              <span className="text-[9px] md:text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
-                {staff.length}
-              </span>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                  Team Management
+                </span>
+                <span className="text-[9px] md:text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                  {staff.length}
+                </span>
+              </div>
+              <h1
+                className={cn(
+                  "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                  poppins.className,
+                )}
+              >
+                Staff Overview
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1 truncate">
+                Managing{" "}
+                <span className="font-semibold text-slate-700">
+                  {center.centerName || "Medical Center"}
+                </span>
+              </p>
             </div>
+
             <button
               onClick={() => setIsAddStaffModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-all text-[11px] md:text-xs font-bold uppercase tracking-wide shadow-sm shrink-0"
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm shadow-emerald-600/20 active:scale-95 transition-all"
             >
-              <UserPlus className="w-3.5 h-3.5 md:w-4 md:h-4" />
-              Add Staff
+              <UserPlus className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">
+                Add Staff
+              </span>
             </button>
           </div>
 
-          {/* Row 2: title */}
-          <h1
-            className={cn(
-              "text-2xl md:text-4xl text-slate-900 leading-none tracking-tight mb-1",
-              bebasNeue.className,
-            )}
-          >
-            Staff Overview
-          </h1>
-          <p className="text-[11px] md:text-xs text-slate-500 truncate">
-            Managing{" "}
-            <span className="font-semibold text-slate-700">
-              {center.centerName || "Medical Center"}
-            </span>
-          </p>
-
-          {/* Row 3: horizontal scroll stat pills on mobile, grid on desktop */}
+          {/* Stat pills row — scroll on mobile, grid on desktop */}
           <div className="-mx-3 px-3 md:mx-0 md:px-0 mt-3 md:mt-4 flex md:grid md:grid-cols-5 lg:grid-cols-9 gap-2 md:gap-2.5 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
             {statItems.map((stat, i) => (
               <StatPill
@@ -523,7 +525,7 @@ export default function StaffPanel({ center, user }: StaffPanelProps) {
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl border border-slate-200 p-8 md:p-12 text-center"
+            className="bg-white rounded-2xl border border-slate-200/70 shadow-xs p-8 md:p-12 text-center"
           >
             <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto mb-3">
               <Users className="w-7 h-7 text-slate-300" />
@@ -543,7 +545,7 @@ export default function StaffPanel({ center, user }: StaffPanelProps) {
             </p>
             <button
               onClick={() => setIsAddStaffModalOpen(true)}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 md:px-6 py-2.5 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wide transition-all shadow-sm inline-flex items-center gap-1.5"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 md:px-6 min-h-11 rounded-xl font-bold text-[11px] md:text-xs uppercase tracking-wider transition-all shadow-sm shadow-emerald-600/20 active:scale-95 inline-flex items-center gap-1.5"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Add Staff Member
@@ -562,7 +564,8 @@ export default function StaffPanel({ center, user }: StaffPanelProps) {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.04 }}
-                  className="bg-white rounded-2xl border border-slate-200 p-3.5 md:p-4 hover:border-emerald-200 hover:shadow-sm transition-all"
+                  whileHover={{ y: -2 }}
+                  className="bg-white rounded-2xl border border-slate-200/70 p-3.5 md:p-4 hover:border-emerald-200 hover:shadow-md transition-all"
                 >
                   {/* Top: avatar + info + status dot */}
                   <div className="flex items-start gap-3">
@@ -649,7 +652,7 @@ export default function StaffPanel({ center, user }: StaffPanelProps) {
                   <div className="mt-3 pt-3 border-t border-slate-100 flex gap-2">
                     <button
                       onClick={() => handleViewIDCard(member)}
-                      className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-[10px] md:text-[11px] font-bold uppercase tracking-wide transition-all flex items-center justify-center gap-1.5"
+                      className="flex-1 min-h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] md:text-[11px] font-bold uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
                     >
                       <IdCard className="w-3.5 h-3.5" />
                       ID Card
@@ -659,7 +662,7 @@ export default function StaffPanel({ center, user }: StaffPanelProps) {
                         onClick={() =>
                           handleDeleteStaff(member.id, member.isOwner)
                         }
-                        className="flex-1 border border-rose-200 text-rose-600 bg-rose-50/50 py-2 rounded-lg text-[10px] md:text-[11px] font-bold uppercase tracking-wide hover:bg-rose-100 hover:border-rose-300 transition-all flex items-center justify-center gap-1.5"
+                        className="flex-1 min-h-9 border border-rose-200 text-rose-600 bg-rose-50/50 rounded-lg text-[10px] md:text-[11px] font-bold uppercase tracking-wide hover:bg-rose-100 hover:border-rose-300 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Remove
@@ -721,14 +724,19 @@ function StatPill({
   return (
     <div
       className={cn(
-        "shrink-0 md:shrink w-auto md:w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border",
+        "shrink-0 md:shrink w-auto md:w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border shadow-xs",
         toneClass,
       )}
     >
       <span className="text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
         {label}
       </span>
-      <span className="text-sm font-bold tabular-nums leading-none">
+      <span
+        className={cn(
+          "text-base font-bold tabular-nums leading-none tracking-tighter",
+          bebasNeue.className,
+        )}
+      >
         {value}
       </span>
     </div>

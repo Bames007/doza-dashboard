@@ -31,22 +31,14 @@ import {
   Syringe,
   BadgeCheck,
   Bell,
+  Building2,
 } from "lucide-react";
 import type { NavigationItem, UserRole, CenterType } from "../type";
 import logger from "@/app/utils/logger";
 import DozaNetworkIcon from "@/app/utils/DozaIcon";
 
-// ============================================================================
-//  MASTER CONFIGURATION – all items keyed by role
-//  Each item explicitly lists which center types it applies to.
-// ============================================================================
-
 type NavigationRecord = Record<UserRole, NavigationItem[]>;
 
-/**
- * Single source of truth for all navigation items.
- * Each item includes `roles` (for type compatibility) and `centerTypes`.
- */
 export const roleNavigation: NavigationRecord = {
   super_admin: [
     {
@@ -54,6 +46,23 @@ export const roleNavigation: NavigationRecord = {
       href: "/dashboard",
       icon: Home,
       roles: ["super_admin"],
+      centerTypes: [
+        "pharmacy",
+        "hospital",
+        "clinic",
+        "medical_center",
+        "diagnostic_lab",
+        "dental_clinic",
+        "optical_center",
+        "emergency",
+        "cardiac_center",
+      ],
+    },
+    {
+      name: "Center Profile",
+      href: "/dashboard/profile",
+      icon: Building2,
+      roles: ["admin", "super_admin"],
       centerTypes: [
         "pharmacy",
         "hospital",
@@ -182,6 +191,23 @@ export const roleNavigation: NavigationRecord = {
       icon: Home,
       roles: ["admin"],
       centerTypes: ["hospital"],
+    },
+    {
+      name: "Center Profile",
+      href: "/dashboard/profile",
+      icon: Building2,
+      roles: ["admin", "super_admin"],
+      centerTypes: [
+        "pharmacy",
+        "hospital",
+        "clinic",
+        "medical_center",
+        "diagnostic_lab",
+        "dental_clinic",
+        "optical_center",
+        "emergency",
+        "cardiac_center",
+      ],
     },
     {
       name: "Appointments",
@@ -979,6 +1005,23 @@ export const roleNavigation: NavigationRecord = {
       ],
     },
     {
+      name: "Center Profile",
+      href: "/dashboard/profile",
+      icon: Building2,
+      roles: ["admin", "super_admin"],
+      centerTypes: [
+        "pharmacy",
+        "hospital",
+        "clinic",
+        "medical_center",
+        "diagnostic_lab",
+        "dental_clinic",
+        "optical_center",
+        "emergency",
+        "cardiac_center",
+      ],
+    },
+    {
       name: "Analytics & Reports",
       href: "/dashboard/analytics",
       icon: BarChart3,
@@ -1129,6 +1172,23 @@ export const roleNavigation: NavigationRecord = {
       icon: Home,
       roles: ["center_head"],
       centerTypes: [
+        "hospital",
+        "clinic",
+        "medical_center",
+        "diagnostic_lab",
+        "dental_clinic",
+        "optical_center",
+        "emergency",
+        "cardiac_center",
+      ],
+    },
+    {
+      name: "Center Profile",
+      href: "/dashboard/profile",
+      icon: Building2,
+      roles: ["admin", "super_admin"],
+      centerTypes: [
+        "pharmacy",
         "hospital",
         "clinic",
         "medical_center",

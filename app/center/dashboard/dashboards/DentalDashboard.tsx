@@ -8,105 +8,25 @@ import {
   Syringe,
   Droplet,
   Smile,
-  RefreshCw,
-  TrendingUp,
-  TrendingDown,
   AlertCircle,
-  CheckCircle,
+  CheckCircle2,
   Clock,
-  Shield,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/app/utils/utils";
-import { bebasNeue, poppins } from "@/app/utils/constants";
+import { poppins } from "@/app/utils/constants";
+
+import StatsCard from "./components/StatsCard";
+import {
+  DashboardPageHeader,
+  StatChip,
+} from "./components/DashboardPageHeader";
 
 import { useDentalInventory } from "./hooks/useDentalInventory";
 import { useTreatments } from "./hooks/useTreatments";
 import { useAppointments } from "./hooks/useAppointments";
 import { useSterilization } from "./hooks/useSterilization";
 
-// ─── Subcomponents ──────────────────────────────────────────────────
-function StatCard({
-  label,
-  value,
-  change,
-  icon: Icon,
-  color,
-  subtext,
-  loading,
-  trend,
-  index,
-}: any) {
-  const colorMap: Record<string, string> = {
-    blue: "bg-blue-100 text-blue-700",
-    purple: "bg-purple-100 text-purple-700",
-    green: "bg-emerald-100 text-emerald-700",
-    amber: "bg-amber-100 text-amber-700",
-    red: "bg-rose-100 text-rose-700",
-    orange: "bg-orange-100 text-orange-700",
-  };
-
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm animate-pulse">
-        <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 bg-slate-200 rounded-xl" />
-          <div className="w-16 h-6 bg-slate-200 rounded-full" />
-        </div>
-        <div className="h-8 w-24 bg-slate-200 rounded mb-1" />
-        <div className="h-4 w-20 bg-slate-200 rounded" />
-      </div>
-    );
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: (index || 0) * 0.06 }}
-      className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow"
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div
-          className={cn("p-2.5 rounded-xl", colorMap[color] || "bg-slate-100")}
-        >
-          <Icon className="w-5 h-5" />
-        </div>
-        <div className="flex items-center gap-1.5">
-          {trend === "up" && (
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
-          )}
-          {trend === "down" && (
-            <TrendingDown className="w-4 h-4 text-rose-500" />
-          )}
-          <span
-            className={cn(
-              "text-xs font-medium",
-              trend === "up"
-                ? "text-emerald-600"
-                : trend === "down"
-                  ? "text-rose-600"
-                  : "text-slate-500",
-            )}
-          >
-            {change}
-          </span>
-        </div>
-      </div>
-      <h3
-        className={cn(
-          "text-2xl md:text-3xl font-bold text-slate-800",
-          bebasNeue.className,
-        )}
-      >
-        {value}
-      </h3>
-      <p className={cn("text-sm text-slate-600", poppins.className)}>{label}</p>
-      {subtext && <p className="text-xs text-slate-400 mt-1">{subtext}</p>}
-    </motion.div>
-  );
-}
-
-// ─── Main Component ──────────────────────────────────────────────────
 export default function DentalDashboard() {
   const { center, user } = useDashboard();
   const today = new Date().toISOString().split("T")[0];
@@ -135,7 +55,6 @@ export default function DentalDashboard() {
     error: invError,
   } = useDentalInventory(center?.id, user?.id);
 
-  // Compute stats
   const totalAppointments = appointments?.length || 0;
   const confirmedAppointments =
     appointments?.filter((a: any) => a.status === "confirmed").length || 0;
@@ -156,90 +75,65 @@ export default function DentalDashboard() {
   const critical = inventory?.critical || 0;
 
   const isLoading = aptLoading || txLoading || sterLoading || invLoading;
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <div className="relative inline-block mb-6">
-            <div className="animate-spin rounded-full h-32 w-32 border-[6px] border-emerald-200 border-t-emerald-600"></div>
-          </div>
-          <p
-            className={cn(
-              "text-slate-700 font-medium text-lg",
-              poppins.className,
-            )}
-          >
-            Loading Dental Dashboard...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (aptError || txError || sterError || invError) {
-    return (
-      <div className="p-8 text-center" role="alert">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
-        <p className="font-semibold text-rose-700">
-          Failed to load dental data
-        </p>
-        <p className="text-sm text-slate-600">
-          {aptError || txError || sterError || invError}
-        </p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
+  const firstError = aptError || txError || sterError || invError;
 
   return (
-    <div className={cn("space-y-8 pb-20", poppins.className)}>
-      {/* ─── Header ──────────────────────────────────────────────── */}
-      <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-8 w-1 rounded-full bg-gradient-to-b from-cyan-500 to-blue-600" />
-            <span className="text-[11px] font-bold text-cyan-700 uppercase tracking-[0.25em]">
-              Dental Dashboard
-            </span>
-            <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
-              {center?.centerName || "Dental Clinic"}
-            </span>
-          </div>
-          <h1
-            className={cn(
-              "text-4xl md:text-5xl text-slate-900 leading-tight",
-              bebasNeue.className,
-            )}
-          >
-            Dental Practice
-          </h1>
-          <p className="text-sm text-slate-500 mt-2">
-            Real-time overview of your dental practice
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400 bg-slate-100 px-3 py-1.5 rounded-full">
-            Today: {new Date().toLocaleDateString()}
-          </span>
-          <button
-            onClick={() => window.location.reload()}
-            className="p-2.5 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition"
-            aria-label="Refresh"
-          >
-            <RefreshCw className="w-4 h-4 text-slate-600" />
-          </button>
-        </div>
-      </header>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className={cn("space-y-4 lg:space-y-6 pb-24", poppins.className)}
+    >
+      <DashboardPageHeader
+        eyebrow={`Dental${center?.centerName ? ` · ${center.centerName}` : ""}`}
+        title="Dental Practice"
+        subtitle="Live overview"
+        onRefresh={() => window.location.reload()}
+      />
 
-      {/* ─── Stats Grid ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <StatCard
+      {firstError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-bold text-rose-800">
+              Couldn't load dental data
+            </p>
+            <p className="text-xs text-rose-700/80 mt-0.5">
+              {String(firstError)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
+        <StatChip
+          icon={Calendar}
+          label="Appointments"
+          value={String(totalAppointments)}
+          tone="blue"
+        />
+        <StatChip
+          icon={Smile}
+          label="Active treatments"
+          value={String(activeTreatments)}
+          tone="emerald"
+        />
+        <StatChip
+          icon={Syringe}
+          label="Sterilized"
+          value={`${sterReady}/${sterTotal}`}
+          tone={sterReady === sterTotal ? "emerald" : "amber"}
+        />
+        <StatChip
+          icon={Droplet}
+          label="Low stock"
+          value={String(lowStock)}
+          tone={lowStock > 0 ? "amber" : "emerald"}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <StatsCard
           label="Today's Appointments"
           value={totalAppointments}
           change={`${confirmedAppointments} confirmed`}
@@ -250,10 +144,10 @@ export default function DentalDashboard() {
           trend={totalAppointments > noShowAppointments ? "up" : "neutral"}
           index={0}
         />
-        <StatCard
+        <StatsCard
           label="Active Treatments"
           value={activeTreatments}
-          change={`${completedToday} completed today`}
+          change={`${completedToday} done`}
           icon={Smile}
           color="purple"
           subtext={`Avg ${avgDaily} daily`}
@@ -261,19 +155,19 @@ export default function DentalDashboard() {
           trend={completedToday > avgDaily ? "up" : "down"}
           index={1}
         />
-        <StatCard
+        <StatsCard
           label="Sterilization"
           value={`${sterReady}/${sterTotal}`}
           change={`${sterInProgress} in progress`}
           icon={Syringe}
           color={sterReady === sterTotal ? "green" : "amber"}
-          subtext={`${sterTotal - sterReady} not ready`}
+          subtext={`${Math.max(0, sterTotal - sterReady)} not ready`}
           loading={sterLoading}
           trend={sterReady < sterTotal * 0.5 ? "down" : "up"}
           index={2}
         />
-        <StatCard
-          label="Low Stock Items"
+        <StatsCard
+          label="Low Stock"
           value={lowStock}
           change={`${critical} critical`}
           icon={Droplet}
@@ -285,8 +179,7 @@ export default function DentalDashboard() {
         />
       </div>
 
-      {/* ─── Detailed Widgets ────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
         <DentalAppointments appointments={appointments} loading={aptLoading} />
         <SterilizationStatus
           items={sterilization?.items || []}
@@ -295,166 +188,204 @@ export default function DentalDashboard() {
       </div>
 
       <DentalInventoryAlert items={inventory?.criticalItems || []} />
-    </div>
+    </motion.div>
   );
 }
 
-// ─── Sub‑widgets (placeholder – implement with actual UI) ──────────
-function DentalAppointments({ appointments, loading }: any) {
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm animate-pulse">
-        <div className="h-6 w-48 bg-slate-200 rounded mb-4" />
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 bg-slate-100 rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+// ─── Widgets ────────────────────────────────────────
+function DentalAppointments({
+  appointments,
+  loading,
+}: {
+  appointments: any[];
+  loading: boolean;
+}) {
+  const hasAny = appointments && appointments.length > 0;
   return (
-    <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
-      <h3
-        className={cn(
-          "text-lg font-bold text-slate-800 mb-4",
-          bebasNeue.className,
-        )}
-      >
-        Today's Appointments
-      </h3>
-      <div className="space-y-3">
-        {appointments?.slice(0, 5).map((apt: any) => (
-          <div
-            key={apt.id}
-            className="flex items-center justify-between p-3 bg-slate-50/80 rounded-xl border border-slate-200/60"
-          >
-            <div>
-              <p className="font-medium text-slate-900">
-                {apt.patientName || "Unknown"}
-              </p>
-              <p className="text-sm text-slate-500">
-                {apt.startTime || "No time"}
-              </p>
-            </div>
-            <span
-              className={cn(
-                "px-2 py-1 text-xs font-medium rounded-full",
-                apt.status === "confirmed"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : apt.status === "checked-in"
-                    ? "bg-blue-100 text-blue-700"
-                    : apt.status === "no-show"
-                      ? "bg-rose-100 text-rose-700"
-                      : "bg-slate-100 text-slate-700",
-              )}
-            >
-              {apt.status || "scheduled"}
-            </span>
-          </div>
-        ))}
-        {(!appointments || appointments.length === 0) && (
-          <p className="text-slate-500 text-sm text-center py-4">
-            No appointments today
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function SterilizationStatus({ items, loading }: any) {
-  if (loading) {
-    return (
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm animate-pulse">
-        <div className="h-6 w-48 bg-slate-200 rounded mb-4" />
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-12 bg-slate-100 rounded-xl" />
-          ))}
+    <div className="bg-white rounded-2xl border border-slate-200/70 shadow-xs overflow-hidden flex flex-col h-full">
+      <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2 bg-gradient-to-r from-blue-50/60 to-transparent">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+          <Calendar className="w-4 h-4 text-blue-600" />
         </div>
+        <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+          Today's Appointments
+        </h3>
+        <span className="ml-auto text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
+          {appointments?.length || 0}
+        </span>
       </div>
-    );
-  }
-  return (
-    <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
-      <h3
-        className={cn(
-          "text-lg font-bold text-slate-800 mb-4",
-          bebasNeue.className,
-        )}
-      >
-        Sterilization Status
-      </h3>
-      <div className="space-y-3">
-        {items?.slice(0, 5).map((item: any) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between p-3 bg-slate-50/80 rounded-xl border border-slate-200/60"
-          >
-            <div>
-              <p className="font-medium text-slate-900">{item.name}</p>
-              <p className="text-sm text-slate-500">
-                Last cycle: {item.lastCycle || "N/A"}
-              </p>
-            </div>
-            <span
-              className={cn(
-                "px-2 py-1 text-xs font-medium rounded-full",
-                item.status === "ready"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : item.status === "in-progress"
-                    ? "bg-amber-100 text-amber-700"
-                    : "bg-rose-100 text-rose-700",
-              )}
+      <div className="p-3 space-y-1.5 flex-1">
+        {loading ? (
+          [1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-12 bg-slate-100 rounded-xl animate-pulse"
+            />
+          ))
+        ) : hasAny ? (
+          appointments.slice(0, 5).map((apt: any, i: number) => (
+            <motion.div
+              key={apt.id || i}
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.03 }}
+              className="flex items-center gap-2.5 p-2 bg-slate-50/70 rounded-xl border border-slate-100"
             >
-              {item.status || "needs-cleaning"}
-            </span>
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm shadow-blue-500/20">
+                {(apt.patientName || "?").charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 truncate">
+                  {apt.patientName || "Unknown"}
+                </p>
+                <p className="text-[10px] text-slate-500 truncate flex items-center gap-1 mt-0.5">
+                  <Clock className="w-2.5 h-2.5 shrink-0 text-slate-400" />
+                  {apt.startTime || "No time"}
+                </p>
+              </div>
+              <span
+                className={cn(
+                  "px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full shrink-0 border",
+                  apt.status === "confirmed"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : apt.status === "checked-in"
+                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                      : apt.status === "no-show"
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : "bg-slate-100 text-slate-700 border-slate-200",
+                )}
+              >
+                {apt.status || "scheduled"}
+              </span>
+            </motion.div>
+          ))
+        ) : (
+          <div className="py-8 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto mb-2">
+              <Calendar className="w-5 h-5 text-slate-400" />
+            </div>
+            <p className="text-xs font-bold text-slate-700">Nothing booked</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              No appointments today
+            </p>
           </div>
-        ))}
-        {(!items || items.length === 0) && (
-          <p className="text-slate-500 text-sm text-center py-4">
-            No sterilization items
-          </p>
         )}
       </div>
     </div>
   );
 }
 
-function DentalInventoryAlert({ items }: any) {
+function SterilizationStatus({
+  items,
+  loading,
+}: {
+  items: any[];
+  loading: boolean;
+}) {
+  const hasAny = items && items.length > 0;
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200/70 shadow-xs overflow-hidden flex flex-col h-full">
+      <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2 bg-gradient-to-r from-cyan-50/60 to-transparent">
+        <div className="w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0">
+          <Sparkles className="w-4 h-4 text-cyan-600" />
+        </div>
+        <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+          Sterilization
+        </h3>
+        <span className="ml-auto text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
+          {items?.length || 0}
+        </span>
+      </div>
+      <div className="p-3 space-y-1.5 flex-1">
+        {loading ? (
+          [1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-12 bg-slate-100 rounded-xl animate-pulse"
+            />
+          ))
+        ) : hasAny ? (
+          items.slice(0, 5).map((item: any, i: number) => (
+            <motion.div
+              key={item.id || i}
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.03 }}
+              className="flex items-center gap-2.5 p-2 bg-slate-50/70 rounded-xl border border-slate-100"
+            >
+              <div className="w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0">
+                <Syringe className="w-4 h-4 text-cyan-600" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 truncate">
+                  {item.name || "Instrument set"}
+                </p>
+                <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                  Last cycle: {item.lastCycle || "—"}
+                </p>
+              </div>
+              <span
+                className={cn(
+                  "px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full shrink-0 border",
+                  item.status === "ready"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : item.status === "in-progress"
+                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                      : "bg-rose-50 text-rose-700 border-rose-200",
+                )}
+              >
+                {item.status || "clean"}
+              </span>
+            </motion.div>
+          ))
+        ) : (
+          <div className="py-8 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto mb-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            </div>
+            <p className="text-xs font-bold text-slate-700">All clear</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">
+              No sterilization items
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DentalInventoryAlert({ items }: { items: any[] }) {
   if (!items || items.length === 0) return null;
   return (
-    <div className="bg-amber-50 rounded-2xl p-6 border border-amber-200">
-      <h3
-        className={cn(
-          "text-lg font-bold text-slate-800 mb-3",
-          bebasNeue.className,
-        )}
-      >
-        ⚠️ Critical Inventory Alert
-      </h3>
-      <div className="flex flex-wrap gap-3">
-        {items.slice(0, 6).map((item: any) => (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4"
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-8 h-8 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0">
+          <AlertCircle className="w-4 h-4 text-amber-700" />
+        </div>
+        <h3 className="text-sm font-bold text-slate-900">Critical Inventory</h3>
+        <span className="ml-auto text-[10px] font-bold text-amber-800 bg-white border border-amber-200 px-2 py-0.5 rounded-full tabular-nums">
+          {items.length}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {items.slice(0, 6).map((item: any, i: number) => (
           <div
-            key={item.id}
-            className="bg-white rounded-xl px-4 py-2 border border-amber-200 shadow-sm flex items-center gap-2"
+            key={item.id || i}
+            className="bg-white rounded-xl px-3 py-2 border border-amber-100 flex items-center gap-2"
           >
-            <span className="font-medium text-slate-900">{item.name}</span>
-            <span className="text-sm text-amber-700 font-medium">
+            <p className="text-xs font-bold text-slate-900 truncate flex-1">
+              {item.name}
+            </p>
+            <span className="text-[11px] font-bold text-amber-700 tabular-nums shrink-0">
               {item.quantity} left
-            </span>
-            <span className="text-xs text-slate-500">
-              (Reorder at {item.reorderLevel})
             </span>
           </div>
         ))}
-        {items.length > 6 && (
-          <span className="text-sm text-slate-500">
-            +{items.length - 6} more
-          </span>
-        )}
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -1,9 +1,17 @@
 // app/center/dashboard/dashboards/ClinicDashboard.tsx
 "use client";
 
+import { motion } from "framer-motion";
 import { useDashboard } from "../DashboardContext";
-import StatsCard from "./components/StatsCard";
 import { Calendar, Users, Activity, FileText } from "lucide-react";
+import { cn } from "@/app/utils/utils";
+import { poppins } from "@/app/utils/constants";
+
+import StatsCard from "./components/StatsCard";
+import {
+  DashboardPageHeader,
+  StatChip,
+} from "./components/DashboardPageHeader";
 
 import { useVitals } from "./hooks/useVitals";
 import { usePrescriptions } from "./hooks/usePrescriptions";
@@ -15,58 +23,75 @@ import PendingPrescriptions from "./components/PendingPrescriptions";
 
 export default function ClinicDashboard() {
   const { center } = useDashboard();
+  const today = new Date().toISOString().split("T")[0];
 
-  const {
-    appointments,
-    loading: aptLoading,
-    error: aptError,
-  } = useAppointments({
-    date: new Date().toISOString().split("T")[0], // today
+  const { appointments, loading: aptLoading } = useAppointments({
+    date: today,
   });
-  const {
-    checkIns,
-    loading: checkLoading,
-    error: checkError,
-  } = usePatientCheckIns(center?.id);
-  const {
-    vitals,
-    loading: vitalsLoading,
-    error: vitalsError,
-  } = useVitals(center?.id);
-  const {
-    prescriptions,
-    loading: rxLoading,
-    error: rxError,
-  } = usePrescriptions(center?.id);
+  const { checkIns, loading: checkLoading } = usePatientCheckIns(center?.id);
+  const { vitals, loading: vitalsLoading } = useVitals(center?.id);
+  const { prescriptions, loading: rxLoading } = usePrescriptions(center?.id);
 
-  // Compute stats from appointments array
   const total = appointments.length;
-  const checkedIn =
-    appointments.filter((a) => a.status === "checked-in").length || 0;
-  const noShow = appointments.filter((a) => a.status === "no-show").length || 0;
-  const avgFittingTime = 30; // placeholder – replace with actual data if available
+  const checkedIn = appointments.filter(
+    (a: any) => a.status === "checked-in",
+  ).length;
+  const noShow = appointments.filter((a: any) => a.status === "no-show").length;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className={cn("space-y-4 lg:space-y-6 pb-24", poppins.className)}
+    >
+      <DashboardPageHeader
+        eyebrow={`Clinic${center?.centerName ? ` · ${center.centerName}` : ""}`}
+        title="Clinic"
+        subtitle="Today's flow"
+        onRefresh={() => window.location.reload()}
+      />
+
+      <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
+        <StatChip
+          icon={Calendar}
+          label="Booked"
+          value={String(total)}
+          tone="blue"
+        />
+        <StatChip
+          icon={Users}
+          label="Checked in"
+          value={String(checkedIn)}
+          tone="emerald"
+        />
+        <StatChip
+          icon={FileText}
+          label="Rx pending"
+          value={String(prescriptions.pending || 0)}
+          tone={prescriptions.pending > 10 ? "amber" : "emerald"}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatsCard
-          label="Today's Appointments"
+          label="Appointments"
           value={total}
-          change={`${checkedIn} checked in`}
+          change={`${checkedIn} in`}
           icon={Calendar}
           color="blue"
           subtext={`${noShow} no-show`}
           loading={aptLoading}
-          trend={total > avgFittingTime ? "up" : "neutral"}
+          trend={total > 0 ? "up" : "neutral"}
           index={0}
         />
         <StatsCard
-          label="Patients Checked In"
+          label="Checked In"
           value={checkIns.current}
           change={`${checkIns.waiting} waiting`}
           icon={Users}
           color="green"
-          subtext={`Avg wait ${checkIns.avgWaitTime} min`}
+          subtext={`Avg ${checkIns.avgWaitTime}m wait`}
           loading={checkLoading}
           trend={checkIns.waiting < 5 ? "up" : "down"}
           index={1}
@@ -83,7 +108,7 @@ export default function ClinicDashboard() {
           index={2}
         />
         <StatsCard
-          label="Pending Prescriptions"
+          label="Rx Pending"
           value={prescriptions.pending}
           change={`${prescriptions.urgent} urgent`}
           icon={FileText}
@@ -95,8 +120,7 @@ export default function ClinicDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* ✅ Now passing appointments directly – matches the component's prop type */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
         <TodayAppointments appointments={appointments} loading={aptLoading} />
         <RecentVitals vitals={vitals.recent} loading={vitalsLoading} />
       </div>
@@ -104,6 +128,6 @@ export default function ClinicDashboard() {
         prescriptions={prescriptions.list}
         loading={rxLoading}
       />
-    </div>
+    </motion.div>
   );
 }

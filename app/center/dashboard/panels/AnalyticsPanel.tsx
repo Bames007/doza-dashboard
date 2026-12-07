@@ -11,14 +11,13 @@ import {
   Package,
   RefreshCw,
   Download,
-  ArrowUpRight,
-  ArrowDownRight,
   Clock,
   CheckCircle,
   AlertCircle,
 } from "lucide-react";
 import { useDashboard } from "../DashboardContext";
 import { useAnalytics } from "../dashboards/hooks/useAnalytics";
+import StatsCard from "../dashboards/components/StatsCard";
 import { cn } from "@/app/utils/utils";
 import { bebasNeue, poppins } from "@/app/utils/constants";
 import {
@@ -35,89 +34,14 @@ import {
   Legend,
 } from "recharts";
 
-// ─── Types ────────────────────────────────────────────────────────────
-
-interface StatCardProps {
-  label: string;
-  value: string | number;
-  icon: any;
-  color: "emerald" | "slate" | "rose" | "amber";
-  subtitle?: string;
-  trend?: { value: number; direction: "up" | "down" };
-}
-
-// ─── Stat Card ────────────────────────────────────────────────────────
-
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  color,
-  subtitle,
-  trend,
-}: StatCardProps) {
-  const colorMap: Record<string, string> = {
-    emerald: "bg-emerald-50 text-emerald-600 border border-emerald-100",
-    slate: "bg-slate-50 text-slate-600 border border-slate-200",
-    rose: "bg-rose-50 text-rose-600 border border-rose-100",
-    amber: "bg-amber-50 text-amber-600 border border-amber-100",
-  };
-
-  return (
-    <div className="bg-white rounded-2xl p-3.5 md:p-4 border border-slate-200 shadow-sm">
-      <div className="flex items-center justify-between mb-2.5">
-        <div
-          className={cn(
-            "p-1.5 md:p-2 rounded-lg",
-            colorMap[color] || colorMap.emerald,
-          )}
-        >
-          <Icon className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
-        </div>
-        {trend && (
-          <div
-            className={cn(
-              "flex items-center gap-0.5 text-[10px] md:text-xs font-bold tabular-nums",
-              trend.direction === "up" ? "text-emerald-600" : "text-rose-600",
-            )}
-          >
-            {trend.direction === "up" ? (
-              <ArrowUpRight className="w-3 h-3" />
-            ) : (
-              <ArrowDownRight className="w-3 h-3" />
-            )}
-            {trend.value}%
-          </div>
-        )}
-      </div>
-      <h3
-        className={cn(
-          "text-xl md:text-2xl font-bold text-slate-900 tabular-nums leading-none",
-          bebasNeue.className,
-        )}
-      >
-        {typeof value === "number" ? value.toLocaleString() : value}
-      </h3>
-      <p className="text-[11px] md:text-xs font-medium text-slate-600 mt-1 truncate">
-        {label}
-      </p>
-      {subtitle && (
-        <p className="text-[9px] md:text-[10px] text-slate-400 mt-0.5 truncate">
-          {subtitle}
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ─── Skeleton ─────────────────────────────────────────────────────────
 
 function AnalyticsSkeleton() {
   return (
     <div className="pb-24 pt-3 md:pt-6 px-3 md:px-6 max-w-7xl mx-auto animate-pulse">
       <div className="mb-3 md:mb-5">
-        <div className="flex items-center gap-2 mb-2.5">
-          <div className="h-5 w-0.5 bg-slate-200 rounded-full" />
+        <div className="flex items-center gap-2 mb-1.5">
+          <div className="h-4 w-0.5 bg-slate-200 rounded-full" />
           <div className="h-3 w-32 bg-slate-200 rounded" />
           <div className="h-4 w-16 bg-slate-200 rounded-full" />
         </div>
@@ -277,65 +201,65 @@ export default function AnalyticsPanel() {
     CHART_COLORS.slateLighter,
   ];
 
-  const billingCards: StatCardProps[] = [
+  const billingCards = [
     {
       label: "Total Revenue",
       value: `₦${billingStats.totalRevenue.toLocaleString()}`,
       icon: DollarSign,
       color: "emerald",
-      subtitle: `${billingStats.paidCount} paid bills`,
+      subtext: `${billingStats.paidCount} paid bills`,
     },
     {
       label: "Pending Amount",
       value: `₦${billingStats.pending.toLocaleString()}`,
       icon: Clock,
       color: "slate",
-      subtitle: `${billingStats.totalBills - billingStats.paidCount - billingStats.hmoCount} pending`,
+      subtext: `${billingStats.totalBills - billingStats.paidCount - billingStats.hmoCount} pending`,
     },
     {
       label: "Overdue",
       value: `₦${billingStats.overdue.toLocaleString()}`,
       icon: AlertCircle,
       color: "rose",
-      subtitle: "Needs attention",
+      subtext: "Needs attention",
     },
     {
       label: "Discharged",
-      value: dischargedCount,
+      value: dischargedCount.toLocaleString(),
       icon: CheckCircle,
       color: "emerald",
-      subtitle: `${patients.total || 0} total patients`,
+      subtext: `${(patients.total || 0).toLocaleString()} total patients`,
     },
   ];
 
-  const operationCards: StatCardProps[] = [
+  const operationCards = [
     {
       label: "Total Patients",
-      value: patients.total,
+      value: patients.total.toLocaleString(),
       icon: Users,
       color: "emerald",
-      subtitle: `${patients.newThisMonth} new this month`,
+      subtext: `${patients.newThisMonth} new this month`,
     },
     {
       label: "Appointments",
-      value: appointments.total,
+      value: appointments.total.toLocaleString(),
       icon: Calendar,
       color: "slate",
-      subtitle: `${appointments.upcoming} upcoming · ${appointments.completedToday} today`,
+      subtext: `${appointments.upcoming} upcoming · ${appointments.completedToday} today`,
     },
     {
       label: "Active Staff",
-      value: staff.active,
+      value: staff.active.toLocaleString(),
       icon: Activity,
       color: "emerald",
-      subtitle: `${staff.total} total staff`,
+      subtext: `${staff.total} total staff`,
     },
     {
       label: "Inventory",
-      value: inventory.totalItems,
+      value: inventory.totalItems.toLocaleString(),
       icon: Package,
       color: "slate",
-      subtitle: `${inventory.lowStock} low stock`,
+      subtext: `${inventory.lowStock} low stock`,
     },
   ];
 
@@ -347,53 +271,53 @@ export default function AnalyticsPanel() {
       )}
     >
       {/* ─── Header ──────────────────────────────────────────── */}
-      <header className="mb-3 md:mb-5">
-        {/* Row 1: eyebrow + actions */}
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="h-5 w-0.5 rounded-full bg-emerald-500 shrink-0" />
-            <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
-              Performance Analytics
-            </span>
-            <span className="text-[9px] md:text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 truncate max-w-[120px]">
-              {center?.centerName || "Center"}
-            </span>
+      <header className="pt-1 lg:pt-2 mb-3 md:mb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1.5">
+              <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                Performance Analytics
+                {center?.centerName ? ` · ${center.centerName}` : ""}
+              </span>
+            </div>
+            <h1
+              className={cn(
+                "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                poppins.className,
+              )}
+            >
+              Analytics Dashboard
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Real-time overview of your center&apos;s performance
+            </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+
+          <div className="shrink-0 flex items-center gap-1.5">
             <button
               onClick={refetch}
-              className="p-1.5 md:p-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-all"
+              className="inline-flex items-center justify-center min-h-11 w-11 bg-white border border-slate-200 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all"
               aria-label="Refresh"
             >
               <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
             </button>
             <button
-              className="flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-all text-[10px] md:text-xs font-bold uppercase tracking-wide shadow-sm"
+              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm shadow-emerald-600/20 active:scale-95 transition-all"
               aria-label="Export"
             >
-              <Download className="w-3 h-3 md:w-3.5 md:h-3.5" />
-              <span className="hidden sm:inline">Export</span>
+              <Download className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">
+                Export
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Row 2: title */}
-        <h1
-          className={cn(
-            "text-2xl md:text-4xl text-slate-900 leading-none tracking-tight mb-1",
-            bebasNeue.className,
-          )}
-        >
-          Analytics Dashboard
-        </h1>
-        <p className="text-[11px] md:text-xs text-slate-500">
-          Real-time overview of your center's performance
-        </p>
-
-        {/* Row 3: date range picker (compact) */}
+        {/* Date range — separate scrollable row (mirrors dashboard chip strip) */}
         <div className="mt-3 md:mt-4 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
-          <div className="flex items-center gap-2 shrink-0 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg">
-            <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-2 shrink-0 px-3 py-2 bg-white border border-slate-200 rounded-xl shadow-xs">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
               type="date"
               value={dateRange.start}
@@ -415,7 +339,7 @@ export default function AnalyticsPanel() {
           {(dateRange.start || dateRange.end) && (
             <button
               onClick={() => setDateRange({ start: "", end: "" })}
-              className="shrink-0 px-2.5 py-1.5 text-[10px] md:text-xs font-bold uppercase tracking-wide text-slate-600 hover:text-emerald-700 bg-white border border-slate-200 rounded-lg hover:border-emerald-200 transition-colors"
+              className="shrink-0 inline-flex items-center justify-center min-h-9 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-emerald-700 bg-white border border-slate-200 rounded-xl hover:border-emerald-200 transition-colors"
             >
               Clear
             </button>
@@ -432,7 +356,7 @@ export default function AnalyticsPanel() {
         <div className="-mx-3 px-3 md:mx-0 md:px-0 flex md:grid md:grid-cols-4 gap-2.5 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1 md:pb-0">
           {billingCards.map((card, i) => (
             <div key={i} className="shrink-0 w-[68%] sm:w-[45%] md:w-auto">
-              <StatCard {...card} />
+              <StatsCard {...card} index={i} />
             </div>
           ))}
         </div>
@@ -446,7 +370,7 @@ export default function AnalyticsPanel() {
         <div className="-mx-3 px-3 md:mx-0 md:px-0 flex md:grid md:grid-cols-4 gap-2.5 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1 md:pb-0">
           {operationCards.map((card, i) => (
             <div key={i} className="shrink-0 w-[68%] sm:w-[45%] md:w-auto">
-              <StatCard {...card} />
+              <StatsCard {...card} index={i} />
             </div>
           ))}
         </div>

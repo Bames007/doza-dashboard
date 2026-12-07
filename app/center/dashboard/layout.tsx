@@ -1,10 +1,8 @@
 // app/center/dashboard/DashboardLayout.tsx
-
 "use client";
 
 import { DashboardProvider, useDashboard } from "./DashboardContext";
 import DashboardSidebar from "./DashboardSideBar";
-import DashboardHeader from "./DashboardHeader";
 import MessagesPanel from "../messenger/MessagePanel";
 import DraggableChatPopup from "../messenger/DraggableChatPopup";
 import PanelRenderer from "./PanelRenderer";
@@ -12,8 +10,9 @@ import { useState, useEffect } from "react";
 import { Activity, X, RefreshCw, Loader2, LogOut } from "lucide-react";
 import BubbleTransition from "@/app/components/BubbleTransitions";
 import { AnimatePresence } from "framer-motion";
+// ⬆️ DashboardHeader import REMOVED
 
-// ─── SessionStatusIndicator (unchanged) ──────────────────────────
+// ─── SessionStatusIndicator (unchanged) ─────────────────────────
 function SessionStatusIndicator() {
   const [isMinimized, setIsMinimized] = useState(true);
   const [session, setSession] = useState({ minutes: 0, isActive: true });
@@ -23,16 +22,10 @@ function SessionStatusIndicator() {
     const checkSession = () => {
       const lastActivity = localStorage.getItem("lastActivity");
       if (!lastActivity) return;
-
       const diff = Date.now() - parseInt(lastActivity);
       const minutes = Math.floor(diff / 60000);
-
-      setSession({
-        minutes: minutes,
-        isActive: minutes < 30,
-      });
+      setSession({ minutes, isActive: minutes < 30 });
     };
-
     const interval = setInterval(checkSession, 30000);
     checkSession();
     return () => clearInterval(interval);
@@ -66,7 +59,6 @@ function SessionStatusIndicator() {
               <X className="w-4 h-4 text-gray-500" />
             </button>
           </div>
-
           <div className="mb-4">
             <p className="text-sm text-gray-600">
               {session.isActive
@@ -74,7 +66,6 @@ function SessionStatusIndicator() {
                 : "Session timeout imminent."}
             </p>
           </div>
-
           <div className="flex gap-2">
             <button
               onClick={handleRefresh}
@@ -94,44 +85,33 @@ function SessionStatusIndicator() {
     </div>
   );
 }
-// ─── Dashboard Layout Content ──────────────────────────────────────
+
+// ─── Dashboard Layout Content ─────────────────────────────────
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { isLoading, isSessionValid, user } = useDashboard();
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [selectedChat, setSelectedChat] = useState<any>(null);
 
-  // Bubble transition state
   const [showBubble, setShowBubble] = useState(false);
   const [bubblePhase, setBubblePhase] = useState<"closing" | "opening">(
     "closing",
   );
 
   useEffect(() => {
-    // Check if user just arrived from login
     const fromLogin = sessionStorage.getItem("fromLogin");
     if (fromLogin) {
-      // Skip the whole bubble intro
       sessionStorage.removeItem("fromLogin");
       setShowBubble(false);
       return;
     }
-    // Otherwise, start with closing phase (panels slide in)
     setShowBubble(true);
     setBubblePhase("closing");
   }, []);
 
   const handleAnimationComplete = () => {
-    if (bubblePhase === "closing") {
-      // After the two panels have come together, start the opening phase
-      setBubblePhase("opening");
-    } else if (bubblePhase === "opening") {
-      // After the panels have gone out, hide the bubble and reveal dashboard
-      setShowBubble(false);
-    }
+    if (bubblePhase === "closing") setBubblePhase("opening");
+    else if (bubblePhase === "opening") setShowBubble(false);
   };
-
-  // When session becomes valid and loading finishes, we already started the
-  // closing phase on mount, so nothing else to do here.
 
   if (!isSessionValid && !isLoading) {
     return (
@@ -146,9 +126,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const toggleMessages = () => setIsMessagesOpen((prev) => !prev);
+
   return (
     <>
-      {/* Bubble Transition Overlay */}
       <AnimatePresence>
         {showBubble && (
           <BubbleTransition
@@ -159,24 +140,20 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         )}
       </AnimatePresence>
 
-      {/* Main dashboard – hidden while bubble is visible */}
       <div
         className={`flex flex-col h-screen bg-slate-50 md:flex-row overflow-hidden transition-opacity duration-500 ${
           showBubble ? "opacity-0" : "opacity-100"
         }`}
       >
-        {/* Sidebar - Desktop */}
-        <div className="hidden md:block">
-          <DashboardSidebar />
-        </div>
+        {/* Sidebar — handles desktop sidebar + mobile top header + mobile bottom nav internally */}
+        <DashboardSidebar onMessagesToggle={toggleMessages} />
 
-        {/* Main Content Area */}
+        {/* Main content — no separate header component */}
         <div className="flex-1 flex flex-col min-w-0 h-full">
-          <DashboardHeader
-            onMessagesToggle={() => setIsMessagesOpen(!isMessagesOpen)}
-          />
-
-          <main className="flex-1 overflow-y-auto p-2 md:p-6 scroll-smooth">
+          <main
+            id="center-dashboard-scroll"
+            className="flex-1 overflow-y-auto scroll-smooth px-2 md:px-6 pb-28 md:pb-6 pt-20 md:pt-6"
+          >
             <div className="max-w-7xl mx-auto space-y-4 md:space-y-6">
               <PanelRenderer />
               <div className="md:px-2">{children}</div>
@@ -184,12 +161,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           </main>
         </div>
 
-        {/* Sidebar - Mobile Navigation */}
-        <div className="md:hidden border-t bg-white p-2 z-40">
-          <DashboardSidebar />
-        </div>
-
-        {/* Overlays/Panels */}
+        {/* Overlays */}
         <MessagesPanel
           isOpen={isMessagesOpen}
           onClose={() => setIsMessagesOpen(false)}
@@ -200,14 +172,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           onClose={() => setSelectedChat(null)}
         />
 
-        {/* Session Indicator */}
         <SessionStatusIndicator />
       </div>
     </>
   );
 }
 
-// ─── Exported Layout Component ─────────────────────────────────────
 export default function DashboardLayout({
   children,
 }: {

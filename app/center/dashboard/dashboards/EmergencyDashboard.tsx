@@ -1,15 +1,17 @@
 // app/center/dashboard/dashboards/EmergencyDashboard.tsx
 "use client";
 
+import { motion } from "framer-motion";
 import { useDashboard } from "../DashboardContext";
+import { Ambulance, Clock, Users, HeartPulse } from "lucide-react";
+import { cn } from "@/app/utils/utils";
+import { poppins } from "@/app/utils/constants";
+
 import StatsCard from "./components/StatsCard";
 import {
-  Ambulance,
-  Clock,
-  AlertOctagon,
-  Users,
-  HeartPulse,
-} from "lucide-react";
+  DashboardPageHeader,
+  StatChip,
+} from "./components/DashboardPageHeader";
 
 import { useAmbulanceArrivals } from "./hooks/useAmbulanceArrivals";
 import { useCriticalPatients } from "./hooks/useCriticalPatients";
@@ -29,26 +31,67 @@ export default function EmergencyDashboard() {
   );
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className={cn("space-y-4 lg:space-y-6 pb-24", poppins.className)}
+    >
+      <DashboardPageHeader
+        eyebrow={`Emergency${center?.centerName ? ` · ${center.centerName}` : ""}`}
+        title="Emergency"
+        subtitle="Live triage"
+        onRefresh={() => window.location.reload()}
+      />
+
+      <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
+        <StatChip
+          icon={Users}
+          label="Census"
+          value={`${census.current}/${census.capacity}`}
+          tone={
+            census.capacity > 0 && census.current / census.capacity > 0.8
+              ? "rose"
+              : "emerald"
+          }
+        />
+        <StatChip
+          icon={Clock}
+          label="Avg wait"
+          value={`${census.avgWaitTime}m`}
+          tone={census.avgWaitTime > 45 ? "rose" : "emerald"}
+        />
+        <StatChip
+          icon={Ambulance}
+          label="Incoming"
+          value={String(arrivals.incoming)}
+          tone="amber"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatsCard
           label="ER Census"
           value={`${census.current}/${census.capacity}`}
           change={`${census.waiting} waiting`}
           icon={Users}
-          color={census.current / census.capacity > 0.8 ? "red" : "blue"}
+          color={
+            census.capacity > 0 && census.current / census.capacity > 0.8
+              ? "red"
+              : "blue"
+          }
           subtext={`${census.boarding} boarding`}
           loading={censusLoading}
           trend={census.current > census.capacity * 0.9 ? "down" : "neutral"}
           index={0}
         />
         <StatsCard
-          label="Avg Wait Time"
+          label="Avg Wait"
           value={`${census.avgWaitTime} min`}
-          change={`-${census.waitTimeChange} min`}
+          change={`${census.waitTimeChange > 0 ? "+" : ""}${census.waitTimeChange}m`}
           icon={Clock}
           color={census.avgWaitTime > 45 ? "red" : "green"}
-          subtext="From arrival to bed"
+          subtext="Arrival → bed"
           loading={censusLoading}
           trend={census.avgWaitTime < 30 ? "up" : "down"}
           index={1}
@@ -56,7 +99,7 @@ export default function EmergencyDashboard() {
         <StatsCard
           label="Ambulance ETA"
           value={arrivals.incoming}
-          change={`${arrivals.within10} <10 min`}
+          change={`${arrivals.within10} <10m`}
           icon={Ambulance}
           color="amber"
           subtext="Incoming patients"
@@ -65,9 +108,9 @@ export default function EmergencyDashboard() {
           index={2}
         />
         <StatsCard
-          label="Critical Patients"
+          label="Critical"
           value={critical.count}
-          change={`${critical.icuRequired} need ICU`}
+          change={`${critical.icuRequired} ICU`}
           icon={HeartPulse}
           color="red"
           subtext="Immediate attention"
@@ -77,11 +120,11 @@ export default function EmergencyDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
         <EmergencyCensus patients={census.patients} loading={censusLoading} />
         <AmbulanceETA arrivals={arrivals.list} loading={arrivalLoading} />
       </div>
       <CriticalList patients={critical.list} loading={criticalLoading} />
-    </div>
+    </motion.div>
   );
 }

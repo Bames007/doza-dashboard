@@ -1,9 +1,17 @@
 // app/center/dashboard/dashboards/PharmacyDashboard.tsx
 "use client";
 
+import { motion } from "framer-motion";
 import { useDashboard } from "../DashboardContext";
-import StatsCard from "./components/StatsCard";
 import { Package, AlertTriangle, DollarSign, Users } from "lucide-react";
+import { cn } from "@/app/utils/utils";
+import { poppins } from "@/app/utils/constants";
+
+import StatsCard from "./components/StatsCard";
+import {
+  DashboardPageHeader,
+  StatChip,
+} from "./components/DashboardPageHeader";
 
 import { useSalesStats } from "./hooks/useSaleStats";
 import { useLowStock } from "./hooks/useLowStock";
@@ -17,17 +25,47 @@ export default function PharmacyDashboard() {
   const { lowStockItems } = useLowStock(center?.id);
   const { salesStats, loading: salesLoading } = useSalesStats(center?.id);
 
-  const expiredStats = {
-    totalExpired: expiredDrugs.filter((d) => d.status === "expired").length,
-    totalExpiringSoon: expiredDrugs.filter((d) => d.status === "expiring_soon")
-      .length,
-    totalExpiryItems: expiredDrugs.length,
-  };
+  const expired = expiredDrugs.filter((d) => d.status === "expired").length;
+  const expiringSoon = expiredDrugs.filter(
+    (d) => d.status === "expiring_soon",
+  ).length;
 
   return (
-    <div className="space-y-8">
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className={cn("space-y-4 lg:space-y-6 pb-24", poppins.className)}
+    >
+      <DashboardPageHeader
+        eyebrow={`Pharmacy${center?.centerName ? ` · ${center.centerName}` : ""}`}
+        title="Pharmacy"
+        subtitle="Live overview"
+        onRefresh={() => window.location.reload()}
+      />
+
+      <div className="-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
+        <StatChip
+          icon={DollarSign}
+          label="Today"
+          value={`₦${Number(salesStats.todayRevenue || 0).toLocaleString()}`}
+          tone="emerald"
+        />
+        <StatChip
+          icon={Package}
+          label="Low stock"
+          value={String(lowStockItems.length)}
+          tone={lowStockItems.length > 0 ? "amber" : "emerald"}
+        />
+        <StatChip
+          icon={AlertTriangle}
+          label="Expired"
+          value={String(expired)}
+          tone={expired > 0 ? "rose" : "emerald"}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatsCard
           label="Today's Revenue"
           value={new Intl.NumberFormat("en-NG", {
@@ -35,7 +73,7 @@ export default function PharmacyDashboard() {
             currency: "NGN",
             minimumFractionDigits: 0,
           }).format(salesStats.todayRevenue || 0)}
-          change={salesStats.todayRevenue > 0 ? "+12%" : "No sales"}
+          change={salesStats.todayRevenue > 0 ? "Active" : "No sales"}
           icon={DollarSign}
           color="green"
           subtext={`${salesStats.todaySales || 0} transactions`}
@@ -45,44 +83,43 @@ export default function PharmacyDashboard() {
         />
         <StatsCard
           label="Expired Items"
-          value={`${expiredStats.totalExpired} expired`}
-          change={`${expiredStats.totalExpiringSoon} expiring soon`}
+          value={expired}
+          change={`${expiringSoon} soon`}
           icon={AlertTriangle}
-          color={expiredStats.totalExpired > 0 ? "red" : "green"}
-          subtext={`${expiredStats.totalExpiryItems} total expiry items`}
+          color={expired > 0 ? "red" : "green"}
+          subtext={`${expiredDrugs.length} total expiry`}
           loading={expiredLoading}
-          trend={expiredStats.totalExpired > 0 ? "down" : "neutral"}
+          trend={expired > 0 ? "down" : "neutral"}
           index={1}
         />
         <StatsCard
           label="Low Stock"
-          value={lowStockItems.length.toString()}
-          change={lowStockItems.length > 0 ? "Restock Needed" : "Optimal"}
+          value={lowStockItems.length}
+          change={lowStockItems.length > 0 ? "Restock" : "Optimal"}
           icon={Package}
           color={lowStockItems.length > 0 ? "orange" : "green"}
-          subtext="Items below reorder level"
+          subtext="Below reorder level"
           loading={false}
           trend={lowStockItems.length > 0 ? "down" : "neutral"}
           index={2}
         />
         <StatsCard
           label="Total Customers"
-          value={salesStats.totalCustomers?.toString() || "0"}
-          change={salesStats.totalCustomers > 0 ? "+5%" : "New"}
+          value={salesStats.totalCustomers || 0}
+          change={salesStats.totalCustomers > 0 ? "Active" : "New"}
           icon={Users}
           color="blue"
-          subtext="All time customers"
+          subtext="All time"
           loading={salesLoading}
           trend={salesStats.totalCustomers > 0 ? "up" : "neutral"}
           index={3}
         />
       </div>
 
-      {/* Expiry & Low Stock Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
         <ExpiryAlert expiredDrugs={expiredDrugs} loading={expiredLoading} />
         <LowStockAlert items={lowStockItems} />
       </div>
-    </div>
+    </motion.div>
   );
 }

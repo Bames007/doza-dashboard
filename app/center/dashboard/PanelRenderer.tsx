@@ -39,6 +39,7 @@ import HospitalApprovalPanel from "./panels/hospital_panels/HospitalApprovalPane
 import HospitalRequisitionPanel from "./panels/hospital_panels/HospitalRequisitionPanel";
 import DozaRequestsPanel from "./panels/DozaRequestPanel";
 import SubscriptionCenterPanel from "./panels/SubscriptionPanel";
+import CenterProfilePanel from "./dashboards/components/CenterProfilePanel";
 
 export default function PanelRenderer() {
   const { activePanel, center, user, setCenter } = useDashboard();
@@ -84,6 +85,8 @@ export default function PanelRenderer() {
         return <AuditLogsPanel />;
       case "dozaNetwork":
         return <DozaNetworkPanel />;
+      case "center-profile":
+        return <CenterProfilePanel />;
       case "facility-services":
         return (
           <FacilityServicesPanel

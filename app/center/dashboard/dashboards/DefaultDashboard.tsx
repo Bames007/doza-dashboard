@@ -334,6 +334,8 @@ export default function DefaultDashboard() {
       const data = await apiFetch(`/api/centers/${center.id}/surgeries`, {
         userId: user.id,
       });
+
+      // New: handle BOTH array and object shapes
       if (Array.isArray(data)) {
         const today = new Date().toISOString().split("T")[0];
         const todayItems = data.filter((p) => p.date?.startsWith(today));
@@ -341,6 +343,21 @@ export default function DefaultDashboard() {
           today: todayItems.length,
           completed: data.filter((p) => p.status === "completed").length,
           scheduled: data.filter((p) => p.status === "scheduled").length,
+        });
+      } else if (data && typeof data === "object") {
+        // Object shape from /surgeries route
+        const arr = data.list || data.surgeries || [];
+        setProcedureStats({
+          today:
+            typeof data.today === "number"
+              ? data.today
+              : arr.filter((p: any) =>
+                  String(p.date || p.startTime || "").startsWith(
+                    new Date().toISOString().split("T")[0],
+                  ),
+                ).length,
+          completed: Number(data.completed) || 0,
+          scheduled: Number(data.scheduled) || 0,
         });
       } else {
         setProcedureStats(null);
@@ -1277,7 +1294,10 @@ export default function DefaultDashboard() {
 
   return (
     <div
-      className={cn("min-h-screen bg-[#F8FAFC] pb-40 pt-8", poppins.className)}
+      className={cn(
+        "min-h-screen bg-[#F8FAFC] pb-40 pt-3 lg:pt-6",
+        poppins.className,
+      )}
     >
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -1285,42 +1305,45 @@ export default function DefaultDashboard() {
         className="max-w-7xl mx-auto px-4 md:px-6"
       >
         {/* --- HEADER --- */}
-        <header className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="h-[2px] w-8 bg-emerald-500" />
-              <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-[0.2em]">
-                Center Overview
-              </span>
+        <header className="mb-6 lg:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                  {centerType.replace(/_/g, " ")}
+                  {center?.centerName ? ` · ${center.centerName}` : ""}
+                </span>
+              </div>
+              <h1
+                className={cn(
+                  "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                  poppins.className,
+                )}
+              >
+                Dashboard
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                {currentTime.greeting},{" "}
+                {user?.fullName?.split(" ")[0] || "User"} · {currentTime.date}
+              </p>
             </div>
-            <h1
-              className={cn(
-                "text-4xl md:text-5xl text-slate-900 leading-none",
-                bebasNeue.className,
-              )}
+            <button
+              onClick={refreshData}
+              disabled={loading.all}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-4 bg-white border border-slate-200 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all disabled:opacity-60"
             >
-              DASHBOARD
-            </h1>
-            <p className="text-sm text-slate-500 mt-2">
-              {currentTime.greeting}, {user?.fullName?.split(" ")[0] || "User"}{" "}
-              – real-time insights for {center?.centerName || "Medical Center"}
-            </p>
+              <RefreshCw
+                className={cn(
+                  "w-3.5 h-3.5 text-slate-600",
+                  loading.all && "animate-spin",
+                )}
+              />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                Refresh
+              </span>
+            </button>
           </div>
-          <button
-            onClick={refreshData}
-            disabled={loading.all}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 disabled:opacity-50 transition-all"
-          >
-            <RefreshCw
-              className={cn(
-                "w-4 h-4 text-slate-600",
-                loading.all && "animate-spin",
-              )}
-            />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Refresh
-            </span>
-          </button>
         </header>
 
         {/* --- STATS GRID --- */}
@@ -1348,56 +1371,41 @@ export default function DefaultDashboard() {
                 </div>
               ) : (
                 <>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
                     <div
                       className={cn(
-                        "p-2.5 rounded-xl",
+                        "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
                         stat.color === "green"
-                          ? "bg-emerald-100"
+                          ? "bg-emerald-50 text-emerald-600 border-emerald-100"
                           : stat.color === "red"
-                            ? "bg-rose-100"
+                            ? "bg-rose-50 text-rose-600 border-rose-100"
                             : stat.color === "blue"
-                              ? "bg-blue-100"
+                              ? "bg-blue-50 text-blue-600 border-blue-100"
                               : stat.color === "purple"
-                                ? "bg-purple-100"
+                                ? "bg-purple-50 text-purple-600 border-purple-100"
                                 : stat.color === "orange"
-                                  ? "bg-amber-100"
-                                  : "bg-slate-100",
+                                  ? "bg-amber-50 text-amber-600 border-amber-100"
+                                  : "bg-slate-100 text-slate-600 border-slate-200",
                       )}
                     >
-                      <stat.icon
-                        className={cn(
-                          "w-5 h-5",
-                          stat.color === "green"
-                            ? "text-emerald-600"
-                            : stat.color === "red"
-                              ? "text-rose-600"
-                              : stat.color === "blue"
-                                ? "text-blue-600"
-                                : stat.color === "purple"
-                                  ? "text-purple-600"
-                                  : stat.color === "orange"
-                                    ? "text-amber-600"
-                                    : "text-slate-600",
-                        )}
-                      />
+                      <stat.icon className="w-4 h-4" />
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 shrink-0">
                       {stat.trend === "up" && (
-                        <TrendingUpIcon className="w-4 h-4 text-emerald-500" />
+                        <TrendingUpIcon className="w-3.5 h-3.5 text-emerald-500" />
                       )}
                       {stat.trend === "down" && (
-                        <TrendingDownIcon className="w-4 h-4 text-rose-500" />
+                        <TrendingDownIcon className="w-3.5 h-3.5 text-rose-500" />
                       )}
                       <span
                         className={cn(
-                          "text-xs font-medium",
+                          "text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider whitespace-nowrap",
                           stat.change.includes("+")
-                            ? "text-emerald-600"
+                            ? "text-emerald-700 bg-emerald-50 border-emerald-200"
                             : stat.change.includes("Needs") ||
                                 stat.change.includes("Restock")
-                              ? "text-rose-600"
-                              : "text-slate-500",
+                              ? "text-rose-700 bg-rose-50 border-rose-200"
+                              : "text-slate-700 bg-slate-100 border-slate-200",
                         )}
                       >
                         {stat.change}
@@ -1406,16 +1414,25 @@ export default function DefaultDashboard() {
                   </div>
                   <h3
                     className={cn(
-                      "text-3xl font-bold text-slate-900 leading-tight",
+                      "text-3xl md:text-4xl font-bold text-slate-900 tabular-nums leading-none tracking-tighter",
                       bebasNeue.className,
                     )}
                   >
                     {stat.value}
                   </h3>
-                  <p className="text-sm font-medium text-slate-600 mt-0.5">
+                  <p
+                    className={cn(
+                      "text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1.5",
+                      poppins.className,
+                    )}
+                  >
                     {stat.label}
                   </p>
-                  <p className="text-xs text-slate-400 mt-1">{stat.subtext}</p>
+                  {stat.subtext && (
+                    <p className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+                      {stat.subtext}
+                    </p>
+                  )}
                 </>
               )}
             </motion.div>

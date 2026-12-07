@@ -1,7 +1,7 @@
 // app/api/centers/[id]/surgeries/route.ts
 // URL: /api/centers/[id]/surgeries
 // Method: GET
-
+// app/api/centers/[id]/surgeries/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { ref, get } from "firebase/database";
 import { db } from "@/app/utils/firebaseConfig";
@@ -29,21 +29,34 @@ export async function GET(
     const cacheKey = `surgeries:${centerId}`;
     const cached = cache.get<any>(cacheKey);
     if (cached) {
-      logger.debug({ centerId }, "Surgeries stats from cache");
-      return NextResponse.json({ success: true, data: cached });
+      return NextResponse.json({ success: true, data: cached, ...cached });
     }
 
-    const surgeriesRef = ref(db, `doza_centers/${centerId}/surgeries`);
-    const snapshot = await get(surgeriesRef);
+    const snap = await get(ref(db, `doza_centers/${centerId}/surgeries`));
+    const raw = snap.exists() ? snap.val() : {};
+    const list = Object.entries(raw).map(([id, v]: any) => ({ id, ...v }));
 
-    let surgeriesStats = { scheduled: 0, ongoing: 0, completed: 0 };
-    if (snapshot.exists()) {
-      surgeriesStats = snapshot.val();
-    }
+    const today = new Date().toISOString().split("T")[0];
+    const todayCount = list.filter((s: any) =>
+      String(s.date || s.startTime || s.createdAt || "").startsWith(today),
+    ).length;
+    const completed = list.filter((s: any) => s.status === "completed").length;
+    const ongoing = list.filter((s: any) => s.status === "in-progress").length;
+    const scheduled = list.filter((s: any) => s.status === "scheduled").length;
 
-    cache.set(cacheKey, surgeriesStats, 30);
-    logger.info({ centerId }, "Surgeries stats fetched");
-    return NextResponse.json({ success: true, data: surgeriesStats });
+    // Object shape: `HospitalDashboard` reads `.today` / `.completed`
+    // Array shape: `DefaultDashboard` does `Array.isArray(data)`
+    // → serve both via a top-level spread + a `list` field
+    const stats = { today: todayCount, completed, ongoing, scheduled, list };
+    cache.set(cacheKey, stats, 30);
+
+    return NextResponse.json({
+      success: true,
+      data: stats,
+      ...stats, // top-level access: data.today, data.completed
+      list, // top-level array for clients doing Array.isArray()
+      surgeries: list, // alias
+    });
   } catch (error) {
     return handleError(error);
   }

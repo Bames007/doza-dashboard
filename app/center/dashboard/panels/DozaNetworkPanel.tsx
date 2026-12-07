@@ -103,6 +103,8 @@ const carouselItems: CarouselItem[] = [
   },
 ];
 
+const spring = { type: "spring", stiffness: 200, damping: 25 } as const;
+
 // ─── Helper Components ──────────────────────────────────────────────
 
 const ConsentBadge = ({
@@ -168,14 +170,14 @@ const Carousel = ({ items }: { items: CarouselItem[] }) => {
   const current = items[currentIndex];
 
   return (
-    <div className="relative bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/80">
+    <div className="relative bg-white rounded-2xl overflow-hidden border border-slate-200/70 shadow-xs">
       <div className="relative aspect-[21/9] md:aspect-[21/7]">
         <Image
           src={current.image}
           alt={current.title}
           fill
           className="object-cover"
-          unoptimized // Unsplash images don't require optimization
+          unoptimized
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
         <div className="absolute inset-0 flex items-center p-6 md:p-10">
@@ -234,22 +236,22 @@ const Carousel = ({ items }: { items: CarouselItem[] }) => {
 // ─── Skeleton Components ─────────────────────────────────────────────
 
 const CarouselSkeleton = () => (
-  <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/80 animate-pulse">
+  <div className="bg-white rounded-2xl overflow-hidden border border-slate-200/70 shadow-xs animate-pulse">
     <div className="aspect-[21/9] md:aspect-[21/7] bg-slate-200" />
   </div>
 );
 
 const SearchSkeleton = () => (
-  <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm animate-pulse">
+  <div className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs animate-pulse">
     <div className="flex flex-col sm:flex-row gap-3">
-      <div className="flex-1 h-12 bg-slate-200 rounded-xl" />
-      <div className="h-12 w-32 bg-slate-200 rounded-xl" />
+      <div className="flex-1 min-h-11 bg-slate-200 rounded-xl" />
+      <div className="min-h-11 w-32 bg-slate-200 rounded-xl" />
     </div>
   </div>
 );
 
 const PatientCardSkeleton = () => (
-  <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm animate-pulse">
+  <div className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs animate-pulse">
     <div className="flex items-center gap-3">
       <div className="w-12 h-12 bg-slate-200 rounded-xl" />
       <div className="flex-1 space-y-2">
@@ -261,15 +263,15 @@ const PatientCardSkeleton = () => (
 );
 
 const DetailSkeleton = () => (
-  <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm animate-pulse">
+  <div className="bg-white rounded-2xl p-6 border border-slate-200/70 shadow-xs animate-pulse">
     <div className="flex items-start justify-between mb-4">
       <div>
         <div className="h-6 w-40 bg-slate-200 rounded" />
         <div className="h-4 w-32 bg-slate-100 rounded mt-1" />
       </div>
       <div className="flex gap-2">
-        <div className="h-10 w-28 bg-slate-200 rounded-xl" />
-        <div className="h-10 w-20 bg-slate-200 rounded-xl" />
+        <div className="h-9 w-28 bg-slate-200 rounded-xl" />
+        <div className="h-9 w-20 bg-slate-200 rounded-xl" />
       </div>
     </div>
     <div className="grid grid-cols-2 gap-3 mb-6">
@@ -452,17 +454,19 @@ export default function DozaNetworkPanel() {
   if (initialLoading) {
     return (
       <div className={cn("space-y-6 pb-20 px-4 sm:px-0", poppins.className)}>
-        <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="h-8 w-1 rounded-full bg-slate-200" />
-              <div className="h-4 w-32 bg-slate-200 rounded" />
-              <div className="h-5 w-20 bg-slate-200 rounded-full" />
+        <header className="pt-1 lg:pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="h-4 w-0.5 bg-slate-200 rounded-full" />
+                <div className="h-3 w-32 bg-slate-200 rounded" />
+                <div className="h-4 w-20 bg-slate-200 rounded-full" />
+              </div>
+              <div className="h-8 w-56 lg:h-10 lg:w-72 bg-slate-200 rounded" />
+              <div className="h-3 w-64 bg-slate-100 rounded mt-2" />
             </div>
-            <div className="h-10 w-64 bg-slate-200 rounded-lg" />
-            <div className="h-5 w-80 bg-slate-100 rounded mt-2" />
+            <div className="h-11 w-28 bg-slate-200 rounded-xl" />
           </div>
-          <div className="h-10 w-32 bg-slate-200 rounded-xl" />
         </header>
         <CarouselSkeleton />
         <SearchSkeleton />
@@ -482,61 +486,64 @@ export default function DozaNetworkPanel() {
 
   return (
     <div className={cn("space-y-6 pb-20 px-4 sm:px-0", poppins.className)}>
-      {/* ─── Header ──────────────────────────────────────────────────── */}
-      <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-8 w-1 rounded-full bg-gradient-to-b from-emerald-500 to-teal-600" />
-            <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-[0.25em]">
+      {/* ─── Header ─────────────────────────────────────────── */}
+      <header className="pt-1 lg:pt-2">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1.5 min-w-0">
+              <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                Doza Network
+              </span>
+              <span className="text-[9px] md:text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                Connected
+              </span>
+            </div>
+            <h1
+              className={cn(
+                "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                poppins.className,
+              )}
+            >
               Doza Network
-            </span>
-            <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">
-              Connected
-            </span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Search and collaborate with patients across Doza facilities
+            </p>
           </div>
-          <h1
-            className={cn(
-              "text-4xl md:text-5xl lg:text-6xl text-slate-900 leading-[1.1] tracking-tight",
-              bebasNeue.className,
-            )}
-          >
-            Doza Network
-          </h1>
-          <p className="text-sm text-slate-600 mt-2 max-w-md">
-            Search and collaborate with patients across Doza facilities
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+
           <button
             onClick={searchPatients}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200/80 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-4 bg-white border border-slate-200 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all"
           >
-            <RefreshCw className="w-4 h-4" />
-            Refresh
+            <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+              Refresh
+            </span>
           </button>
         </div>
       </header>
 
-      {/* ─── Carousel ────────────────────────────────────────────────── */}
+      {/* ─── Carousel ────────────────────────────────────────── */}
       <Carousel items={carouselItems} />
 
-      {/* ─── Search ──────────────────────────────────────────────────── */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+      {/* ─── Search ──────────────────────────────────────────── */}
+      <div className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4.5 h-4.5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search by name, ID, or facility..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-slate-50/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-sm text-slate-800 placeholder:text-slate-400 transition-all"
+              className="w-full min-h-11 pl-11 pr-4 bg-slate-50/80 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 text-sm text-slate-800 placeholder:text-slate-400 transition-all outline-none"
             />
           </div>
           <button
             onClick={searchPatients}
             disabled={loading}
-            className="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-bold hover:shadow-xl hover:shadow-emerald-200/50 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 shadow-sm shadow-emerald-600/20 active:scale-[0.98]"
           >
             {loading ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
@@ -552,7 +559,7 @@ export default function DozaNetworkPanel() {
         </p>
       </div>
 
-      {/* ─── Error ───────────────────────────────────────────────────── */}
+      {/* ─── Error ───────────────────────────────────────────── */}
       {error && (
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-center gap-2 text-rose-700 text-sm">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -560,7 +567,7 @@ export default function DozaNetworkPanel() {
         </div>
       )}
 
-      {/* ─── Search Results ────────────────────────────────────────── */}
+      {/* ─── Search Results ──────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Results List */}
         <div className="lg:col-span-1 space-y-3">
@@ -572,11 +579,13 @@ export default function DozaNetworkPanel() {
                 key={patient.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -1 }}
+                transition={spring}
                 className={cn(
-                  "bg-white rounded-2xl p-4 border shadow-sm cursor-pointer transition-all hover:shadow-md",
+                  "bg-white rounded-2xl p-4 border shadow-xs cursor-pointer transition-all",
                   selectedPatient?.id === patient.id
                     ? "border-emerald-400 shadow-md"
-                    : "border-slate-200/80",
+                    : "border-slate-200/70 hover:shadow-md",
                 )}
                 onClick={() => {
                   setSelectedPatient(patient);
@@ -584,7 +593,7 @@ export default function DozaNetworkPanel() {
                 }}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold text-lg">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold text-lg shrink-0">
                     {patient.fullName.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -593,7 +602,7 @@ export default function DozaNetworkPanel() {
                         {patient.fullName}
                       </p>
                       {patient.consentGiven && (
-                        <span className="text-[10px] font-medium text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-medium text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
                           Consent
                         </span>
                       )}
@@ -606,12 +615,12 @@ export default function DozaNetworkPanel() {
                       {patient.facilityName}
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 transition-colors shrink-0" />
                 </div>
               </motion.div>
             ))
           ) : (
-            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm">
+            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200/70 shadow-xs">
               <Network className="w-12 h-12 text-slate-300 mx-auto mb-3" />
               <p className="text-slate-500 text-sm">
                 Search for patients across the network
@@ -626,7 +635,7 @@ export default function DozaNetworkPanel() {
             loadingSummary ? (
               <DetailSkeleton />
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+              <div className="bg-white rounded-2xl border border-slate-200/70 shadow-xs p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <h3
@@ -650,9 +659,9 @@ export default function DozaNetworkPanel() {
                         })
                       }
                       disabled={!selectedPatient.consentGiven}
-                      className="px-4 py-2 text-sm font-medium text-emerald-600 border border-emerald-200 rounded-xl hover:bg-emerald-50 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3.5 text-[11px] font-bold uppercase tracking-wide text-emerald-600 border border-emerald-200 rounded-lg hover:bg-emerald-50 disabled:opacity-50 transition-colors active:scale-[0.98]"
                     >
-                      <Eye className="w-4 h-4" />
+                      <Eye className="w-3.5 h-3.5" />
                       View Summary
                     </button>
                     <button
@@ -663,9 +672,9 @@ export default function DozaNetworkPanel() {
                         })
                       }
                       disabled={!selectedPatient.consentGiven}
-                      className="px-4 py-2 text-sm font-medium bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:shadow-lg hover:shadow-emerald-200/50 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3.5 text-[11px] font-bold uppercase tracking-wide bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm shadow-emerald-600/20 disabled:opacity-50 transition-colors active:scale-[0.98]"
                     >
-                      <Import className="w-4 h-4" />
+                      <Import className="w-3.5 h-3.5" />
                       Import
                     </button>
                   </div>
@@ -733,7 +742,7 @@ export default function DozaNetworkPanel() {
                       Health Summary
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/60">
+                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/70">
                         <p className="text-xs font-medium text-slate-500">
                           Allergies
                         </p>
@@ -751,7 +760,7 @@ export default function DozaNetworkPanel() {
                           </p>
                         )}
                       </div>
-                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/60">
+                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/70">
                         <p className="text-xs font-medium text-slate-500">
                           Medications
                         </p>
@@ -769,7 +778,7 @@ export default function DozaNetworkPanel() {
                           </p>
                         )}
                       </div>
-                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/60 col-span-2">
+                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/70 col-span-2">
                         <p className="text-xs font-medium text-slate-500">
                           Conditions
                         </p>
@@ -787,7 +796,7 @@ export default function DozaNetworkPanel() {
                           </p>
                         )}
                       </div>
-                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/60 col-span-2">
+                      <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/70 col-span-2">
                         <p className="text-xs font-medium text-slate-500">
                           Recent Lab Results
                         </p>
@@ -817,17 +826,17 @@ export default function DozaNetworkPanel() {
                         onClick={() =>
                           referPatient(selectedPatient.id, "some-facility-id")
                         }
-                        className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3.5 text-[11px] font-bold uppercase tracking-wide text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors active:scale-[0.98]"
                       >
-                        <ExternalLink className="w-4 h-4" />
+                        <ExternalLink className="w-3.5 h-3.5" />
                         Refer
                       </button>
                       <button
                         onClick={() => importPatient(selectedPatient.id)}
                         disabled={importing}
-                        className="px-4 py-2 text-sm font-medium bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3.5 text-[11px] font-bold uppercase tracking-wide bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm shadow-emerald-600/20 disabled:opacity-50 transition-colors active:scale-[0.98]"
                       >
-                        <Import className="w-4 h-4" />
+                        <Import className="w-3.5 h-3.5" />
                         {importing ? "Importing..." : "Import to my center"}
                       </button>
                     </div>
@@ -836,7 +845,7 @@ export default function DozaNetworkPanel() {
               </div>
             )
           ) : (
-            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 shadow-sm">
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/70 shadow-xs">
               <Network className="w-16 h-16 text-slate-300 mx-auto mb-4" />
               <p className="text-slate-500">Select a patient to view details</p>
             </div>
@@ -844,7 +853,7 @@ export default function DozaNetworkPanel() {
         </div>
       </div>
 
-      {/* ─── Consent Dialog ────────────────────────────────────────── */}
+      {/* ─── Consent Dialog ──────────────────────────────────── */}
       <AnimatePresence>
         {consentDialog && (
           <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -852,7 +861,7 @@ export default function DozaNetworkPanel() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/80"
+              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/70"
             >
               <h3
                 className={cn(
@@ -872,7 +881,7 @@ export default function DozaNetworkPanel() {
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   onClick={() => setConsentDialog(null)}
-                  className="px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="min-h-11 px-5 text-[11px] sm:text-xs font-bold uppercase tracking-wide text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
@@ -883,7 +892,7 @@ export default function DozaNetworkPanel() {
                       consentDialog.action,
                     )
                   }
-                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:shadow-lg hover:shadow-emerald-200/50 transition-colors text-sm font-medium"
+                  className="min-h-11 px-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wide shadow-sm shadow-emerald-600/20 transition-colors active:scale-[0.98]"
                 >
                   Proceed
                 </button>
