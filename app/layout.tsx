@@ -33,7 +33,7 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL || "https://dozamedic.com"),
   title: {
-    default: "Doza | Healthcare Center Management Platform",
+    default: "Doza Medic | Healthcare Center Management Platform",
     template: "%s | Doza Healthcare",
   },
   description:
@@ -61,9 +61,9 @@ export const metadata: Metadata = {
     "medical practice software",
     "doza",
   ],
-  authors: [{ name: "Doza Healthcare" }],
-  creator: "Doza Healthcare",
-  publisher: "Doza Healthcare",
+  authors: [{ name: "Doza Medic" }],
+  creator: "Doza Medic",
+  publisher: "Doza Medic",
   robots: {
     index: true,
     follow: true,
@@ -88,8 +88,8 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://dashboard.dozamedic.com",
-    title: "Doza | Healthcare Center Management Platform",
+    url: "https://centers.dozamedic.com",
+    title: "Doza Medic | Healthcare Center Management Platform",
     description:
       "Streamline your healthcare center with Doza. Patient management, emergency tracking, staff coordination, and clinical workflows – all in one secure platform.",
     siteName: "Doza Healthcare",
@@ -104,7 +104,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Doza | Healthcare Center Management Platform",
+    title: "Doza Medic | Healthcare Center Management Platform",
     description:
       "Modern healthcare management for hospitals, clinics, and medical practices. Doza helps you focus on patient care.",
     images: ["/twitter-image.png"],

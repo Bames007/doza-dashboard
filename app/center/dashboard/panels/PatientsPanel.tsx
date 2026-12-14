@@ -1424,64 +1424,73 @@ export default function PatientsPanel() {
     <div className={cn("min-h-screen bg-[#F8FAFC] pb-24", poppins.className)}>
       <div className="max-w-7xl mx-auto px-3 md:px-6">
         {/* ─── Compact mobile-aware header ─────────────────────────── */}
-        <header className="pt-3 md:pt-6 mb-3 md:mb-6">
-          {/* Row 1: eyebrow + refresh */}
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="h-5 w-0.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
-                Patient Management
-              </span>
-              <span className="text-[9px] md:text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
-                {patients.length}
-              </span>
-            </div>
-            <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="p-1.5 md:p-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-all disabled:opacity-50 shrink-0"
-              aria-label="Refresh"
-            >
-              {isRefreshing ? (
-                <Loader2 className="w-3.5 h-3.5 md:w-4 md:h-4 animate-spin text-emerald-600" />
-              ) : (
-                <RefreshCw className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-600" />
-              )}
-            </button>
-          </div>
-
-          {/* Row 2: title + actions */}
-          <div className="flex items-end justify-between gap-2 mb-3 md:mb-4">
-            <h1
-              className={cn(
-                "text-2xl md:text-5xl text-slate-900 leading-none tracking-tight",
-                bebasNeue.className,
-              )}
-            >
-              Patients
-            </h1>
-            {permissions.canAddPatient && (
-              <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-                <button
-                  onClick={() => setShowDozaSearchModal(true)}
-                  className="flex items-center gap-1.5 px-2.5 md:px-4 py-2 md:py-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 transition-all text-[11px] md:text-sm font-semibold"
-                >
-                  <Users className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="hidden sm:inline">From </span>Doza
-                </button>
-                <button
-                  onClick={() => setShowAddModal(true)}
-                  className="flex items-center gap-1.5 px-3 md:px-4 py-2 md:py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all text-[11px] md:text-sm font-semibold"
-                >
-                  <UserPlus className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  Add
-                </button>
+        <header className="pt-1 lg:pt-2 mb-3 md:mb-6">
+          {/* Row: eyebrow + title + actions — unified flex layout */}
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 mb-1.5 min-w-0">
+                <div className="h-4 w-0.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="text-[10px] md:text-[11px] font-bold text-emerald-600 uppercase tracking-[0.15em] truncate">
+                  Patient Management
+                  {center?.centerName ? ` · ${center.centerName}` : ""}
+                </span>
+                <span className="text-[9px] md:text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                  {patients.length}
+                </span>
               </div>
-            )}
+              <h1
+                className={cn(
+                  "text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight",
+                  poppins.className,
+                )}
+              >
+                Patients
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Manage patient records, timelines, and care
+              </p>
+            </div>
+
+            <div className="shrink-0 flex items-center gap-1.5">
+              <button
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="inline-flex items-center justify-center min-h-11 w-11 bg-white border border-slate-200 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all disabled:opacity-50"
+                aria-label="Refresh"
+              >
+                {isRefreshing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
+                )}
+              </button>
+              {permissions.canAddPatient && (
+                <>
+                  <button
+                    onClick={() => setShowDozaSearchModal(true)}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 bg-white border border-slate-200 rounded-xl shadow-xs text-slate-700 hover:bg-slate-50 active:scale-95 transition-all"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">
+                      From Doza
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setShowAddModal(true)}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm shadow-emerald-600/20 active:scale-95 transition-all"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">
+                      Add Patient
+                    </span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
-          {/* Row 3: stats — horizontal scroll on mobile, grid on desktop */}
-          <div className="-mx-3 px-3 md:mx-0 md:px-0 flex md:grid md:grid-cols-5 gap-2 md:gap-3 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Stats — horizontal scroll on mobile, grid on desktop */}
+          <div className="-mx-3 px-3 md:mx-0 md:px-0 mt-3 md:mt-4 flex md:grid md:grid-cols-5 gap-2 md:gap-3 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
             {patientConfig.stats.total && (
               <StatCard
                 label="Total"

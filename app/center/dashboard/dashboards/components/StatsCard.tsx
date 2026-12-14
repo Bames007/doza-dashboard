@@ -12,38 +12,26 @@ const TONES = {
   emerald: {
     icon: "bg-emerald-50 text-emerald-600 border-emerald-100",
     change: "text-emerald-700 bg-emerald-50 border-emerald-200",
-    arrow: "text-emerald-500",
-    bar: "from-emerald-400 to-emerald-600",
   },
   blue: {
     icon: "bg-blue-50 text-blue-600 border-blue-100",
     change: "text-blue-700 bg-blue-50 border-blue-200",
-    arrow: "text-blue-500",
-    bar: "from-blue-400 to-blue-600",
   },
   purple: {
     icon: "bg-purple-50 text-purple-600 border-purple-100",
     change: "text-purple-700 bg-purple-50 border-purple-200",
-    arrow: "text-purple-500",
-    bar: "from-purple-400 to-purple-600",
   },
   amber: {
     icon: "bg-amber-50 text-amber-600 border-amber-100",
     change: "text-amber-700 bg-amber-50 border-amber-200",
-    arrow: "text-amber-500",
-    bar: "from-amber-400 to-amber-600",
   },
   rose: {
     icon: "bg-rose-50 text-rose-600 border-rose-100",
     change: "text-rose-700 bg-rose-50 border-rose-200",
-    arrow: "text-rose-500",
-    bar: "from-rose-400 to-rose-600",
   },
   slate: {
     icon: "bg-slate-100 text-slate-600 border-slate-200",
     change: "text-slate-700 bg-slate-100 border-slate-200",
-    arrow: "text-slate-500",
-    bar: "from-slate-400 to-slate-600",
   },
 } as const;
 
@@ -92,15 +80,26 @@ export default function StatsCard({
 }) {
   const tone = TONES[resolveTone(color)];
 
+  // Trend color follows trend direction, NOT card tone.
+  // A "down" trend is always red even on a "blue" card — this is
+  // essential for semantic consistency.
+  const trendColor =
+    trend === "up"
+      ? "text-emerald-600"
+      : trend === "down"
+        ? "text-rose-600"
+        : "text-slate-500";
+
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs animate-pulse">
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="w-9 h-9 bg-slate-100 rounded-xl" />
-          <div className="w-16 h-5 bg-slate-100 rounded-full" />
+      <div className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="w-9 h-9 bg-slate-100 rounded-xl animate-pulse" />
+          <div className="w-16 h-5 bg-slate-100 rounded-full animate-pulse" />
         </div>
-        <div className="h-9 w-24 bg-slate-200 rounded mb-2" />
-        <div className="h-3 w-20 bg-slate-100 rounded" />
+        <div className="h-9 w-24 bg-slate-200 rounded mb-2 animate-pulse" />
+        <div className="h-2.5 w-20 bg-slate-100 rounded animate-pulse" />
+        <div className="h-2.5 w-28 bg-slate-100 rounded mt-2 animate-pulse" />
       </div>
     );
   }
@@ -110,30 +109,42 @@ export default function StatsCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: (index || 0) * 0.05, duration: 0.25 }}
-      whileHover={{ y: -2 }}
-      className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs hover:shadow-md transition-shadow"
+      whileHover={{ y: -2, transition: spring }}
+      className={cn(
+        "group bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs",
+        "hover:shadow-md hover:border-slate-300/80",
+        "transition-[box-shadow,border-color]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2",
+      )}
     >
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div
           className={cn(
             "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
+            "transition-transform duration-200 group-hover:scale-105",
             tone.icon,
           )}
         >
-          <Icon className="w-4 h-4" />
+          <Icon className="w-4 h-4" aria-hidden="true" />
         </div>
         {(change || trend) && (
           <div className="flex items-center gap-1 shrink-0">
             {trend === "up" && (
-              <TrendingUp className={cn("w-3.5 h-3.5", tone.arrow)} />
+              <TrendingUp
+                className={cn("w-3.5 h-3.5", trendColor)}
+                aria-hidden="true"
+              />
             )}
             {trend === "down" && (
-              <TrendingDown className={cn("w-3.5 h-3.5", tone.arrow)} />
+              <TrendingDown
+                className={cn("w-3.5 h-3.5", trendColor)}
+                aria-hidden="true"
+              />
             )}
             {change && (
               <span
                 className={cn(
-                  "text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider whitespace-nowrap",
+                  "text-[11px] font-semibold px-2 py-0.5 rounded-full border tracking-wide whitespace-nowrap tabular-nums",
                   tone.change,
                 )}
               >
@@ -154,14 +165,14 @@ export default function StatsCard({
       </h3>
       <p
         className={cn(
-          "text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1.5",
+          "text-[10px] font-bold text-slate-600 uppercase tracking-wider mt-1.5",
           poppins.className,
         )}
       >
         {label}
       </p>
       {subtext && (
-        <p className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+        <p className="text-xs text-slate-500 mt-1 leading-snug line-clamp-2">
           {subtext}
         </p>
       )}

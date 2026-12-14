@@ -13,8 +13,10 @@ import {
   Crown,
   Shield,
   Loader2,
+  Building2,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import Image from "next/image";
 import jsPDF from "jspdf";
 import { Center } from "@/app/center/type";
 import { bebasNeue, poppins } from "@/app/utils/constants";
@@ -61,6 +63,22 @@ interface StaffIDCardModalProps {
   onJoinDozaMedic?: (staffId: string, staffEmail: string) => Promise<void>;
 }
 
+const getCenterTypeDisplay = (type?: string) => {
+  if (!type) return "Medical Center";
+  const map: Record<string, string> = {
+    hospital: "Hospital",
+    clinic: "Clinic",
+    diagnostic_lab: "Diagnostic Lab",
+    pharmacy: "Pharmacy",
+    medical_center: "Medical Center",
+    dental_clinic: "Dental Clinic",
+    optical_center: "Optical Center",
+    emergency: "Emergency Center",
+    cardiac_center: "Cardiac Center",
+  };
+  return map[type] || type;
+};
+
 export default function StaffIDCardModal({
   staff,
   onClose,
@@ -76,6 +94,7 @@ export default function StaffIDCardModal({
   const hospitalAddress = center?.location?.address || "Address not available";
   const hospitalPhone = center?.contact?.phone || "N/A";
   const hospitalEmail = center?.contact?.email || "N/A";
+  const hospitalType = getCenterTypeDisplay(center?.centerType);
 
   const getInitials = (name: string): string => {
     if (!name) return "??";
@@ -92,31 +111,35 @@ export default function StaffIDCardModal({
     return new Date(staff.joinedAt).toLocaleDateString();
   };
 
+  const validThrough = new Date();
+  validThrough.setFullYear(validThrough.getFullYear() + 1);
+
   const handleFlip = () => setShowBack(!showBack);
 
   const downloadPDF = async () => {
     try {
       const pdf = new jsPDF("p", "mm", [89, 140]);
 
-      // Front – same logic as before, but we keep it functional
-      // (simplified for readability – reuse existing logic)
+      // Front
       pdf.setFillColor(255, 255, 255);
       pdf.rect(0, 0, 89, 140, "F");
-      pdf.setFillColor(41, 175, 69);
+      pdf.setFillColor(5, 150, 105); // solid emerald-600
       pdf.rect(0, 0, 89, 25, "F");
       pdf.setFontSize(12);
       pdf.setFont("helvetica", "bold");
       pdf.setTextColor(255, 255, 255);
       pdf.text(hospitalName.toUpperCase(), 44.5, 10, { align: "center" });
       pdf.setFontSize(7);
-      pdf.text("STAFF IDENTIFICATION CARD", 44.5, 16, { align: "center" });
+      pdf.text(hospitalType.toUpperCase(), 44.5, 16, { align: "center" });
+      pdf.setFontSize(5);
+      pdf.text("STAFF IDENTIFICATION", 44.5, 20, { align: "center" });
 
       const contentStartY = 35;
-      pdf.setDrawColor(41, 175, 69);
-      pdf.setFillColor(249, 250, 251);
+      pdf.setDrawColor(5, 150, 105);
+      pdf.setFillColor(236, 253, 245);
       pdf.circle(44.5, contentStartY + 20, 15, "FD");
       pdf.setFontSize(16);
-      pdf.setTextColor(156, 163, 175);
+      pdf.setTextColor(5, 150, 105);
       const initials = getInitials(staff.personalInfo.fullName);
       pdf.text(initials, 44.5, contentStartY + 22, { align: "center" });
 
@@ -129,7 +152,7 @@ export default function StaffIDCardModal({
 
       pdf.setFontSize(8);
       pdf.setFont("helvetica", "normal");
-      pdf.setTextColor(41, 175, 69);
+      pdf.setTextColor(5, 150, 105);
       pdf.text(
         staff.professional.role.toUpperCase(),
         44.5,
@@ -165,15 +188,13 @@ export default function StaffIDCardModal({
       pdf.setFontSize(5);
       pdf.setTextColor(107, 114, 128);
       pdf.text(`Issued: ${new Date().toLocaleDateString()}`, 10, 130);
-      const validThrough = new Date();
-      validThrough.setFullYear(validThrough.getFullYear() + 1);
       pdf.text(`Valid Through: ${validThrough.toLocaleDateString()}`, 10, 135);
 
       pdf.setDrawColor(200, 200, 200);
       pdf.line(50, 125, 85, 125);
       pdf.setFontSize(6);
       pdf.setFont("helvetica", "italic");
-      pdf.setTextColor(41, 175, 69);
+      pdf.setTextColor(5, 150, 105);
       pdf.text(staff.personalInfo.fullName, 67.5, 132, { align: "center" });
       pdf.setFontSize(4);
       pdf.setFont("helvetica", "normal");
@@ -184,7 +205,7 @@ export default function StaffIDCardModal({
       pdf.addPage();
       pdf.setFillColor(249, 250, 251);
       pdf.rect(0, 0, 89, 140, "F");
-      pdf.setFillColor(41, 175, 69);
+      pdf.setFillColor(5, 150, 105);
       pdf.rect(0, 0, 89, 15, "F");
       pdf.setFontSize(8);
       pdf.setTextColor(255, 255, 255);
@@ -241,15 +262,13 @@ export default function StaffIDCardModal({
         pdf.text(`Points: ${staff.dozaMedic.points || 0}`, 15, currentY + 9);
       }
 
-      pdf.setFillColor(41, 175, 69);
+      pdf.setFillColor(5, 150, 105);
       pdf.rect(0, 125, 89, 15, "F");
       pdf.setFontSize(6);
       pdf.setTextColor(255, 255, 255);
-      pdf.text("Doza Healthcare Solutions", 44.5, 130, { align: "center" });
+      pdf.text("Powered by Doza Medic", 44.5, 130, { align: "center" });
       pdf.setFontSize(4);
-      pdf.text("Secure Staff Identification System", 44.5, 134, {
-        align: "center",
-      });
+      pdf.text("doza.health", 44.5, 134, { align: "center" });
 
       pdf.save(
         `${staff.personalInfo.fullName.replace(/\s+/g, "_")}_ID_Card.pdf`,
@@ -295,7 +314,7 @@ export default function StaffIDCardModal({
         </button>
 
         <div className="p-6 md:p-8">
-          {/* Header */}
+          {/* Modal header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -306,7 +325,7 @@ export default function StaffIDCardModal({
                     poppins.className,
                   )}
                 >
-                  Staff Identification
+                  Hospital Identification
                 </span>
               </div>
               <h2
@@ -342,261 +361,473 @@ export default function StaffIDCardModal({
           </div>
 
           <div className="flex flex-col lg:flex-row gap-8">
-            {/* ID Card Preview */}
+            {/* ==================== ID CARD PREVIEW ==================== */}
             <div className="flex-1 flex flex-col items-center">
               <div
-                className="relative w-full max-w-md aspect-[3/4] cursor-pointer"
-                style={{ perspective: "1200px" }}
+                ref={idCardRef}
+                className={cn(
+                  "relative w-full max-w-[340px] aspect-[5/8] cursor-pointer select-none",
+                  poppins.className,
+                )}
+                style={{ perspective: "1500px" }}
                 onClick={handleFlip}
               >
                 <motion.div
                   className="relative w-full h-full"
                   initial={false}
                   animate={{ rotateY: showBack ? 180 : 0 }}
-                  transition={{ duration: 0.6, type: "spring", stiffness: 100 }}
+                  transition={{
+                    duration: 0.7,
+                    type: "spring",
+                    stiffness: 90,
+                    damping: 15,
+                  }}
                   style={{ transformStyle: "preserve-3d" }}
                 >
-                  {/* Front */}
+                  {/* ========================= FRONT ========================= */}
                   <div
-                    className="absolute inset-0 w-full h-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+                    className="absolute inset-0 w-full h-full rounded-[24px] overflow-hidden bg-white shadow-[0_20px_50px_-12px_rgba(6,78,59,0.35)] ring-1 ring-slate-900/5"
                     style={{ backfaceVisibility: "hidden" }}
                   >
-                    {/* Header */}
-                    <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 text-white p-5 pb-3">
-                      <div className="text-center">
-                        <h3
-                          className={cn(
-                            "text-lg font-bold tracking-tight",
-                            bebasNeue.className,
-                          )}
-                        >
-                          {hospitalName}
-                        </h3>
-                        <p className="text-emerald-100 text-[10px] font-bold tracking-widest uppercase">
-                          Staff ID Card
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-5">
-                      <div className="flex items-start gap-4">
-                        <div className="relative flex-shrink-0">
-                          <div className="w-20 h-20 bg-gradient-to-br from-emerald-50 to-emerald-100 border-4 border-emerald-200 rounded-full flex items-center justify-center shadow-lg">
-                            <span className="text-2xl font-bold text-emerald-600">
-                              {initials}
-                            </span>
-                          </div>
-                          {staff.isOwner && (
-                            <Crown className="absolute -top-1 -right-1 w-5 h-5 text-amber-400" />
-                          )}
-                          {staff.dozaMedic?.isRegistered && (
-                            <Shield className="absolute -bottom-1 -right-1 w-5 h-5 text-emerald-600" />
-                          )}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <h4
-                            className={cn(
-                              "text-xl font-bold text-slate-900 leading-tight",
-                              bebasNeue.className,
-                            )}
-                          >
-                            {fullName}
-                          </h4>
-                          <p className="text-emerald-600 font-bold text-sm uppercase tracking-wide">
-                            {staff.professional.role}
-                            {staff.isOwner && " (Owner)"}
-                          </p>
-                          {staff.dozaMedic?.isRegistered && (
-                            <span className="inline-block mt-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                              Doza Medic
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 space-y-2 text-sm">
-                        {[
-                          {
-                            label: "Staff ID",
-                            value: staff.staffId,
-                            mono: true,
-                          },
-                          {
-                            label: "Joined",
-                            value: getJoinDate(),
-                            icon: Calendar,
-                          },
-                          {
-                            label: "Email",
-                            value: staff.personalInfo.email,
-                            truncate: true,
-                          },
-                          { label: "Phone", value: staff.personalInfo.phone },
-                        ].map((item) => (
-                          <div
-                            key={item.label}
-                            className="flex justify-between items-center py-1.5 border-b border-slate-100 last:border-0"
-                          >
-                            <span className="text-slate-500 text-xs font-medium">
-                              {item.label}
-                            </span>
-                            <span
-                              className={cn(
-                                "text-xs font-semibold text-slate-800",
-                                item.mono && "font-mono",
-                                item.truncate && "truncate max-w-[160px]",
+                    <div className="flex flex-col h-full">
+                      {/* ---------- HEADER (solid emerald, hospital) ---------- */}
+                      <div className="bg-emerald-600 px-5 pt-4 pb-16 relative">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {/* Center logo — larger for prominence */}
+                            <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+                              {center?.logo ? (
+                                <Image
+                                  src={center.logo}
+                                  alt={hospitalName}
+                                  width={36}
+                                  height={36}
+                                  className="object-contain rounded-md"
+                                />
+                              ) : (
+                                <Building2 className="w-5 h-5 text-emerald-600" />
                               )}
-                            >
-                              {item.value}
-                            </span>
-                          </div>
-                        ))}
-                        {staff.dozaMedic?.isRegistered &&
-                          staff.dozaMedic.level && (
-                            <div className="flex justify-between items-center py-1.5 border-b border-slate-100">
-                              <span className="text-slate-500 text-xs font-medium">
-                                Doza Level
-                              </span>
-                              <span className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                {staff.dozaMedic.level.toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[7px] font-bold text-emerald-100 uppercase tracking-[0.18em]">
+                                Hospital ID
+                              </p>
+                              <p className="text-[12px] font-bold text-white leading-tight truncate max-w-[140px]">
+                                {hospitalName}
+                              </p>
+                              <span className="inline-block mt-1 text-[6.5px] font-bold uppercase tracking-wider bg-emerald-700 text-white px-1.5 py-0.5 rounded">
+                                {hospitalType}
                               </span>
                             </div>
-                          )}
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-[6.5px] font-bold text-emerald-100 uppercase tracking-[0.18em]">
+                              Staff ID
+                            </p>
+                            <p className="text-[10px] font-bold text-white font-mono mt-0.5">
+                              {staff.staffId}
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Footer */}
-                    <div className="absolute bottom-0 left-0 right-0 bg-slate-50 px-5 py-3 border-t border-slate-200">
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <div className="text-[10px] text-slate-500">
-                            Issued: {new Date().toLocaleDateString()}
-                          </div>
-                          <div className="text-emerald-600 font-bold text-xs">
-                            ● Active Staff
+                      {/* ---------- BODY ---------- */}
+                      <div className="flex-1 relative bg-white">
+                        {/* Very subtle watermark */}
+                        <Shield
+                          className="absolute bottom-2 right-2 w-24 h-24 text-emerald-50"
+                          strokeWidth={0.6}
+                        />
+
+                        {/* Avatar overlapping header */}
+                        <div className="absolute -top-12 left-1/2 -translate-x-1/2">
+                          <div className="relative">
+                            <div className="w-[92px] h-[92px] rounded-full bg-white p-[3px] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)]">
+                              <div className="w-full h-full rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center">
+                                <span className="text-2xl font-bold text-emerald-700 tracking-tight">
+                                  {initials}
+                                </span>
+                              </div>
+                            </div>
+                            {staff.isOwner && (
+                              <div className="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-amber-400 border-2 border-white flex items-center justify-center shadow">
+                                <Crown
+                                  className="w-3 h-3 text-white"
+                                  fill="currentColor"
+                                />
+                              </div>
+                            )}
+                            {staff.dozaMedic?.isRegistered && (
+                              <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-emerald-600 border-2 border-white flex items-center justify-center shadow">
+                                <Shield
+                                  className="w-3 h-3 text-white"
+                                  fill="currentColor"
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-[9px] text-slate-400">
-                            Signature
+
+                        <div className="pt-14 px-5">
+                          {/* Name + role */}
+                          <div className="text-center">
+                            <h3
+                              className={cn(
+                                "text-[20px] text-slate-900 leading-none tracking-tight",
+                                bebasNeue.className,
+                              )}
+                            >
+                              {fullName.toUpperCase()}
+                            </h3>
+                            <p className="text-emerald-700 font-bold text-[9px] uppercase tracking-[0.2em] mt-1.5">
+                              {staff.professional.role}
+                              {staff.isOwner && " · Owner"}
+                            </p>
                           </div>
-                          <div className="text-emerald-600 font-bold text-sm border-t-2 border-slate-300 pt-1">
-                            {fullName}
+
+                          {/* Divider */}
+                          <div className="flex items-center gap-2 mt-3">
+                            <div className="h-px flex-1 bg-slate-200" />
+                            <div className="w-1 h-1 rounded-full bg-emerald-600" />
+                            <div className="h-px flex-1 bg-slate-200" />
+                          </div>
+
+                          {/* Info grid */}
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-3 mt-4">
+                            {[
+                              {
+                                label: "Department",
+                                value: staff.professional.department,
+                              },
+                              { label: "Joined", value: getJoinDate() },
+                              {
+                                label: "Phone",
+                                value: staff.personalInfo.phone,
+                              },
+                              {
+                                label: "Email",
+                                value: staff.personalInfo.email,
+                                truncate: true,
+                              },
+                            ].map((item) => (
+                              <div key={item.label} className="min-w-0">
+                                <p className="text-[6.5px] font-bold text-slate-400 uppercase tracking-[0.15em]">
+                                  {item.label}
+                                </p>
+                                <p
+                                  className={cn(
+                                    "text-[10px] font-semibold text-slate-800 mt-0.5",
+                                    item.truncate && "truncate",
+                                  )}
+                                >
+                                  {item.value}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Signature */}
+                          <div className="mt-4">
+                            <div className="h-px w-full bg-slate-200" />
+                            <div className="flex justify-between items-baseline mt-1">
+                              <p className="text-[5.5px] font-bold text-slate-400 uppercase tracking-[0.18em]">
+                                Authorized Signature
+                              </p>
+                              <p className="text-[9px] italic font-semibold text-emerald-700 truncate max-w-[110px]">
+                                {fullName}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Micro text */}
+                          <p className="text-[5px] text-slate-300 mt-2 font-mono uppercase tracking-[0.25em] text-center">
+                            {staff.staffId} · {center.id?.slice(0, 8)} · SECURE
+                            ID
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* ---------- FOOTER: validity + QR + status ---------- */}
+                      <div className="bg-slate-50 border-t border-slate-200 px-4 py-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[6px] text-slate-400 uppercase tracking-widest font-semibold">
+                              Valid Through
+                            </p>
+                            <p className="text-[9.5px] font-bold text-slate-700 mt-0.5">
+                              {validThrough.toLocaleDateString()}
+                            </p>
+                          </div>
+
+                          {/* QR (decorative) */}
+                          <div className="w-10 h-10 bg-white rounded-md p-1 border border-slate-200 shrink-0">
+                            <svg viewBox="0 0 21 21" className="w-full h-full">
+                              <rect width="21" height="21" fill="white" />
+                              <g fill="#0f172a">
+                                <rect x="0" y="0" width="7" height="7" />
+                                <rect x="14" y="0" width="7" height="7" />
+                                <rect x="0" y="14" width="7" height="7" />
+                              </g>
+                              <g fill="white">
+                                <rect x="1" y="1" width="5" height="5" />
+                                <rect x="15" y="1" width="5" height="5" />
+                                <rect x="1" y="15" width="5" height="5" />
+                              </g>
+                              <g fill="#0f172a">
+                                <rect x="2" y="2" width="3" height="3" />
+                                <rect x="16" y="2" width="3" height="3" />
+                                <rect x="2" y="16" width="3" height="3" />
+                                <rect x="9" y="0" width="1" height="1" />
+                                <rect x="11" y="1" width="1" height="1" />
+                                <rect x="9" y="2" width="1" height="1" />
+                                <rect x="10" y="3" width="1" height="1" />
+                                <rect x="12" y="2" width="1" height="1" />
+                                <rect x="9" y="4" width="1" height="1" />
+                                <rect x="11" y="4" width="1" height="1" />
+                                <rect x="0" y="9" width="1" height="1" />
+                                <rect x="2" y="9" width="1" height="1" />
+                                <rect x="1" y="10" width="1" height="1" />
+                                <rect x="3" y="10" width="1" height="1" />
+                                <rect x="0" y="11" width="1" height="1" />
+                                <rect x="2" y="11" width="1" height="1" />
+                                <rect x="9" y="9" width="1" height="1" />
+                                <rect x="11" y="9" width="1" height="1" />
+                                <rect x="10" y="10" width="1" height="1" />
+                                <rect x="12" y="10" width="1" height="1" />
+                                <rect x="9" y="11" width="1" height="1" />
+                                <rect x="11" y="11" width="1" height="1" />
+                                <rect x="14" y="9" width="1" height="1" />
+                                <rect x="16" y="9" width="1" height="1" />
+                                <rect x="18" y="9" width="1" height="1" />
+                                <rect x="20" y="9" width="1" height="1" />
+                                <rect x="15" y="10" width="1" height="1" />
+                                <rect x="17" y="10" width="1" height="1" />
+                                <rect x="19" y="10" width="1" height="1" />
+                                <rect x="9" y="14" width="1" height="1" />
+                                <rect x="11" y="14" width="1" height="1" />
+                                <rect x="10" y="15" width="1" height="1" />
+                                <rect x="12" y="15" width="1" height="1" />
+                                <rect x="9" y="16" width="1" height="1" />
+                                <rect x="11" y="16" width="1" height="1" />
+                                <rect x="14" y="14" width="1" height="1" />
+                                <rect x="16" y="14" width="1" height="1" />
+                                <rect x="18" y="14" width="1" height="1" />
+                                <rect x="20" y="14" width="1" height="1" />
+                                <rect x="15" y="15" width="1" height="1" />
+                                <rect x="17" y="15" width="1" height="1" />
+                                <rect x="19" y="15" width="1" height="1" />
+                                <rect x="14" y="16" width="1" height="1" />
+                                <rect x="16" y="16" width="1" height="1" />
+                                <rect x="18" y="16" width="1" height="1" />
+                                <rect x="20" y="16" width="1" height="1" />
+                              </g>
+                            </svg>
+                          </div>
+
+                          <div className="text-right">
+                            <p className="text-[6px] text-slate-400 uppercase tracking-widest font-semibold">
+                              Status
+                            </p>
+                            <div className="flex items-center gap-1 justify-end mt-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <p className="text-[9px] font-bold text-emerald-600 uppercase">
+                                {staff.status === "active"
+                                  ? "Active"
+                                  : staff.status === "on_leave"
+                                    ? "On Leave"
+                                    : "Inactive"}
+                              </p>
+                            </div>
                           </div>
                         </div>
+                      </div>
+
+                      {/* ---------- BOTTOM STRIP: Powered by Doza ---------- */}
+                      <div className="bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Image
+                            src="/logo.png"
+                            alt="Doza"
+                            width={13}
+                            height={13}
+                          />
+                          <span className="text-[7px] font-bold text-emerald-700 uppercase tracking-wider">
+                            Powered by Doza
+                          </span>
+                        </div>
+                        <span className="text-[6px] font-semibold text-slate-400">
+                          Doza Medic · doza.health
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Back */}
+                  {/* ========================= BACK ========================= */}
                   <div
-                    className="absolute inset-0 w-full h-full bg-slate-50 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+                    className="absolute inset-0 w-full h-full rounded-[24px] overflow-hidden bg-white shadow-[0_20px_50px_-12px_rgba(6,78,59,0.35)] ring-1 ring-slate-900/5"
                     style={{
                       backfaceVisibility: "hidden",
                       transform: "rotateY(180deg)",
                     }}
                   >
-                    <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 text-white p-4">
-                      <div className="text-center">
-                        <h3
-                          className={cn(
-                            "text-sm font-bold",
-                            bebasNeue.className,
-                          )}
-                        >
-                          {hospitalName.toUpperCase()}
-                        </h3>
-                        <p className="text-emerald-100 text-[9px] font-bold tracking-widest uppercase">
-                          ID Card – Back
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-5 space-y-4">
-                      <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                        <h4 className="font-bold text-red-800 text-sm flex items-center gap-2">
-                          <MapPin size={14} /> If Found, Return To:
-                        </h4>
-                        <div className="mt-2 text-sm text-slate-700 space-y-1">
-                          <p className="font-semibold">{hospitalName}</p>
-                          <p>{hospitalAddress}</p>
-                          <p className="flex items-center gap-2">
-                            <Phone size={12} /> {hospitalPhone}
-                          </p>
-                          <p className="flex items-center gap-2">
-                            <Mail size={12} /> {hospitalEmail}
-                          </p>
+                    <div className="flex flex-col h-full">
+                      {/* Header (still hospital-first) */}
+                      <div className="bg-emerald-600 px-5 pt-4 pb-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center shrink-0">
+                              {center?.logo ? (
+                                <Image
+                                  src={center.logo}
+                                  alt=""
+                                  width={20}
+                                  height={20}
+                                  className="object-contain rounded"
+                                />
+                              ) : (
+                                <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[9px] font-bold text-white leading-tight truncate max-w-[150px]">
+                                {hospitalName}
+                              </p>
+                              <p className="text-[6.5px] font-bold text-emerald-100 uppercase tracking-wider">
+                                ID Card · Back
+                              </p>
+                            </div>
+                          </div>
+                          <Shield className="w-4 h-4 text-emerald-200 shrink-0" />
                         </div>
                       </div>
 
-                      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                        <h4 className="font-bold text-blue-800 text-sm">
-                          Emergency Contact
-                        </h4>
-                        <p className="text-sm text-slate-700 mt-1">
-                          Contact Hospital Security (24/7)
-                        </p>
-                      </div>
+                      {/* Body */}
+                      <div className="flex-1 p-4 space-y-3 bg-slate-50">
+                        {/* Magnetic stripe */}
+                        <div className="h-7 rounded-md bg-slate-900 shadow-inner" />
 
-                      {staff.dozaMedic?.isRegistered && (
-                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-                          <h4 className="font-bold text-emerald-800 text-sm flex items-center gap-2">
-                            <Shield size={14} /> Doza Medic Verified
-                          </h4>
-                          <div className="mt-2 text-sm text-slate-700 space-y-1">
-                            <div className="flex justify-between">
-                              <span>Level:</span>
-                              <span className="font-semibold">
-                                {staff.dozaMedic.level || "Member"}
-                              </span>
+                        {/* Return to (with hospital logo) */}
+                        <div className="bg-white rounded-xl p-3 border border-slate-200">
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <MapPin className="w-3 h-3 text-emerald-600" />
+                            <p className="text-[6.5px] font-bold text-slate-500 uppercase tracking-[0.15em]">
+                              If Found, Return To
+                            </p>
+                          </div>
+                          <div className="flex items-start gap-2">
+                            <div className="w-8 h-8 rounded-md bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
+                              {center?.logo ? (
+                                <Image
+                                  src={center.logo}
+                                  alt=""
+                                  width={22}
+                                  height={22}
+                                  className="object-contain rounded"
+                                />
+                              ) : (
+                                <Building2 className="w-4 h-4 text-emerald-600" />
+                              )}
                             </div>
-                            <div className="flex justify-between">
-                              <span>Points:</span>
-                              <span className="font-semibold">
-                                {staff.dozaMedic.points?.toLocaleString() || 0}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Status:</span>
-                              <span className="font-semibold text-emerald-600">
-                                VERIFIED
-                              </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[10px] font-bold text-slate-900">
+                                {hospitalName}
+                              </p>
+                              <p className="text-[8px] text-slate-600 leading-relaxed mt-0.5">
+                                {hospitalAddress}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <p className="text-[8px] text-slate-600 flex items-center gap-1">
+                                  <Phone className="w-2.5 h-2.5" />{" "}
+                                  {hospitalPhone}
+                                </p>
+                                <p className="text-[8px] text-slate-600 flex items-center gap-1 min-w-0">
+                                  <Mail className="w-2.5 h-2.5 shrink-0" />
+                                  <span className="truncate">
+                                    {hospitalEmail}
+                                  </span>
+                                </p>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      )}
-                    </div>
 
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-r from-emerald-600 to-emerald-500 px-5 py-3">
-                      <div className="flex items-center justify-center gap-3">
-                        <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center">
-                          <div className="w-5 h-5 bg-emerald-600 rounded-full" />
-                        </div>
-                        <div>
-                          <p className="text-white font-bold text-xs">
-                            Doza Healthcare Solutions
+                        {/* Emergency */}
+                        <div className="bg-red-50 rounded-xl p-3 border border-red-200">
+                          <p className="text-[6.5px] font-bold text-red-700 uppercase tracking-[0.15em] mb-1">
+                            Emergency Contact
                           </p>
-                          <p className="text-emerald-100 text-[8px]">
-                            Secure Staff ID System
+                          <p className="text-[9px] font-semibold text-slate-800">
+                            {hospitalName} Security · 24/7
                           </p>
                         </div>
+
+                        {/* Doza Medic (if registered) */}
+                        {staff.dozaMedic?.isRegistered && (
+                          <div className="bg-emerald-600 rounded-xl p-3">
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <Shield
+                                className="w-3 h-3 text-white"
+                                fill="currentColor"
+                              />
+                              <p className="text-[6.5px] font-bold text-white uppercase tracking-[0.15em]">
+                                Doza Medic Verified
+                              </p>
+                            </div>
+                            <div className="flex items-end justify-between mt-1.5">
+                              <div>
+                                <p className="text-[6px] text-emerald-100 uppercase tracking-wider">
+                                  Level
+                                </p>
+                                <p className="text-[11px] font-bold text-white">
+                                  {staff.dozaMedic.level || "Member"}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-[6px] text-emerald-100 uppercase tracking-wider">
+                                  Points
+                                </p>
+                                <p className="text-[11px] font-bold text-white">
+                                  {staff.dozaMedic.points?.toLocaleString() ||
+                                    0}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bottom strip: Powered by Doza */}
+                      <div className="bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Image
+                            src="/logo.png"
+                            alt="Doza"
+                            width={13}
+                            height={13}
+                          />
+                          <span className="text-[7px] font-bold text-emerald-700 uppercase tracking-wider">
+                            Powered by Doza
+                          </span>
+                        </div>
+                        <span className="text-[6px] font-semibold text-slate-400">
+                          Doza Medic · doza.health
+                        </span>
                       </div>
                     </div>
                   </div>
                 </motion.div>
               </div>
 
-              <p
-                className={cn("text-xs text-slate-400 mt-4", poppins.className)}
-              >
-                Click the card to flip
-              </p>
+              <div className="flex items-center gap-2 mt-4 text-slate-400">
+                <RotateCcw size={11} />
+                <p className={cn("text-[11px] font-medium", poppins.className)}>
+                  Click the card to flip
+                </p>
+              </div>
             </div>
 
-            {/* Sidebar – Staff summary and Doza Medic integration */}
+            {/* Sidebar – summary + Doza Medic invite (unchanged) */}
             <div className="lg:w-80 flex-shrink-0 space-y-4">
-              {/* Staff Summary */}
               <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
                 <h4
                   className={cn(
@@ -652,7 +883,6 @@ export default function StaffIDCardModal({
                 </div>
               </div>
 
-              {/* Doza Medic Integration */}
               {!staff.isOwner && (
                 <div className="bg-emerald-50/70 rounded-2xl p-5 border border-emerald-200/60">
                   <h4

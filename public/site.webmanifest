@@ -1,6 +1,6 @@
 {
     "name": "Doza Medic: Manage Your Healthcare Facility",
-    "short_name": "Doza Medic",
+    "short_name": "Doza Center",
     "description": "The command centre for your facility. Manage patients, staff, appointments, and records — all in one connected workspace.",
     "start_url": "https://centers.dozamedic.com/",
     "id": "com.dozamedic.web.centers",
